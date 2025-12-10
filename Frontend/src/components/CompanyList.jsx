@@ -17,10 +17,10 @@ const CompanyList = ({ onSelectCompany }) => {
       <div className="border-b border-gray-700 bg-[#282828]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
           <div className="flex items-center gap-3 mb-2">
-            <div className="text-2xl font-bold">
+            {/* <div className="text-2xl font-bold">
               <span className="text-white">Leet</span>
               <span className="text-[#ffa116]">Code</span>
-            </div>
+            </div> */}
           </div>
           <h2 className="text-xl font-medium text-white mb-1">Company Interview Questions</h2>
           <p className="text-gray-400 text-sm">{companies.length} companies</p>
