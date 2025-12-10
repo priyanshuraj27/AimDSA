@@ -1,5 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
-import { loadCompanyData, formatCompanyName } from '../utils/csvParser';
+import api from '../services/api';
+
+const formatCompanyName = (slug) => {
+  return slug
+    .split('-')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
 
 const QuestionList = ({ company, onBack }) => {
   const [questions, setQuestions] = useState([]);
@@ -7,37 +14,46 @@ const QuestionList = ({ company, onBack }) => {
   const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [completedQuestions, setCompletedQuestions] = useState(() => {
-    const saved = localStorage.getItem(`completed-${company}`);
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [highlightedQuestion, setHighlightedQuestion] = useState(null);
+  const [completedQuestions, setCompletedQuestions] = useState(new Set());
 
   const periods = [
     { value: 'all', label: 'All Time', icon: '🌟' },
-    { value: 'thirty-days', label: '30 Days', icon: '🔥' },
-    { value: 'three-months', label: '3 Months', icon: '📅' },
-    { value: 'six-months', label: '6 Months', icon: '📊' },
-    { value: 'more-than-six-months', label: '6+ Months', icon: '📚' }
+    { value: '30-days', label: '30 Days', icon: '🔥' },
+    { value: '3-months', label: '3 Months', icon: '📅' },
+    { value: '6-months', label: '6 Months', icon: '📊' },
+    { value: '6+ months', label: '6+ Months', icon: '📚' }
   ];
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      const data = await loadCompanyData(company, selectedPeriod);
-      setQuestions(data);
-      setLoading(false);
-    };
-    fetchData();
-  }, [company, selectedPeriod]);
+    document.title = `${formatCompanyName(company)} - AIM DSA`;
+  }, [company]);
 
-  const filteredQuestions = useMemo(() => {
-    return questions.filter(q => {
-      const matchesDifficulty = selectedDifficulty === 'all' || q.Difficulty === selectedDifficulty;
-      const matchesSearch = q.Title?.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchesDifficulty && matchesSearch;
-    });
-  }, [questions, selectedDifficulty, searchTerm]);
+  useEffect(() => {
+    fetchData();
+  }, [company, selectedPeriod, selectedDifficulty, searchTerm]);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [questionsRes, statusRes] = await Promise.all([
+        api.getQuestionsByCompany(company, {
+          difficulty: selectedDifficulty,
+          timePeriod: selectedPeriod,
+          search: searchTerm
+        }),
+        api.getUserQuestionStatuses(company)
+      ]);
+      
+      setQuestions(questionsRes.data);
+      setCompletedQuestions(new Set(Object.keys(statusRes.data)));
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredQuestions = questions;
 
   const getDifficultyColor = (difficulty) => {
     switch (difficulty) {
@@ -52,30 +68,47 @@ const QuestionList = ({ company, onBack }) => {
     }
   };
 
-  const toggleQuestionStatus = (questionId) => {
-    const newCompleted = completedQuestions.includes(questionId)
-      ? completedQuestions.filter(id => id !== questionId)
-      : [...completedQuestions, questionId];
-    setCompletedQuestions(newCompleted);
-    localStorage.setItem(`completed-${company}`, JSON.stringify(newCompleted));
+  const toggleQuestionStatus = async (questionId) => {
+    try {
+      await api.toggleQuestionStatus(questionId, company);
+      // Update local state
+      setCompletedQuestions(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(questionId)) {
+          newSet.delete(questionId);
+        } else {
+          newSet.add(questionId);
+        }
+        return newSet;
+      });
+    } catch (error) {
+      console.error('Error toggling question status:', error);
+    }
   };
 
-  const selectRandomQuestion = () => {
-    const incompleteQuestions = filteredQuestions.filter(
-      q => !completedQuestions.includes(q.ID)
-    );
-    if (incompleteQuestions.length === 0) {
-      alert('All questions are completed! 🎉');
-      return;
+  const selectRandomQuestion = async () => {
+    try {
+      const response = await api.getRandomIncompleteQuestion(company, {
+        difficulty: selectedDifficulty,
+        timePeriod: selectedPeriod
+      });
+      window.open(response.data.url, '_blank');
+    } catch (error) {
+      if (error.message?.includes('completed')) {
+        alert('All questions are completed! 🎉');
+      } else {
+        alert('No incomplete questions found in this category');
+      }
     }
-    const randomQuestion = incompleteQuestions[Math.floor(Math.random() * incompleteQuestions.length)];
-    window.open(randomQuestion.URL, '_blank');
   };
 
   const difficultyStats = useMemo(() => {
     const stats = { Easy: 0, Medium: 0, Hard: 0 };
     filteredQuestions.forEach(q => {
-      if (stats[q.Difficulty] !== undefined) stats[q.Difficulty]++;
+      const difficulty = q.difficulty; // Use lowercase property name from API
+      if (stats[difficulty] !== undefined) {
+        stats[difficulty]++;
+      }
     });
     return stats;
   }, [filteredQuestions]);
@@ -206,12 +239,12 @@ const QuestionList = ({ company, onBack }) => {
                   <th className="px-3 sm:px-6 py-3 sm:py-4 text-left font-medium text-gray-400 uppercase tracking-wider">Title</th>
                   <th className="px-3 sm:px-6 py-3 sm:py-4 text-left font-medium text-gray-400 uppercase tracking-wider w-20 sm:w-24">Difficulty</th>
                   <th className="hidden sm:table-cell px-6 py-4 text-left font-medium text-gray-400 uppercase tracking-wider">Acceptance</th>
-                  <th className="hidden md:table-cell px-6 py-4 text-left font-medium text-gray-400 uppercase tracking-wider">Frequency</th>
+                  {/* <th className="hidden md:table-cell px-6 py-4 text-left font-medium text-gray-400 uppercase tracking-wider">Frequency</th> */}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-700">
                 {filteredQuestions.map((question, index) => {
-                  const isCompleted = completedQuestions.includes(question.ID);
+                  const isCompleted = completedQuestions.has(question.questionId);
                   return (
                     <tr 
                       key={index} 
@@ -219,7 +252,7 @@ const QuestionList = ({ company, onBack }) => {
                     >
                       <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                         <button
-                          onClick={() => toggleQuestionStatus(question.ID)}
+                          onClick={() => toggleQuestionStatus(question.questionId)}
                           className="w-5 h-5 rounded-full border-2 transition-all flex items-center justify-center"
                           style={{
                             borderColor: isCompleted ? '#00b8a3' : '#4a5568',
@@ -236,30 +269,27 @@ const QuestionList = ({ company, onBack }) => {
                       <td className="px-3 sm:px-6 py-3 sm:py-4">
                         <div className="flex items-center gap-1 sm:gap-3">
                           <span className={`font-medium text-xs sm:text-sm min-w-fit ${isCompleted ? 'text-gray-600 line-through' : 'text-gray-500'}`}>
-                            {question.ID}.
+                            {question.questionId}.
                           </span>
                           <a
-                            href={question.URL}
+                            href={question.url}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={`hover:text-[#ffa116] transition-colors break-words ${
                               isCompleted ? 'text-gray-500 line-through' : 'text-white'
                             }`}
                           >
-                            {question.Title}
+                            {question.title}
                           </a>
                         </div>
                       </td>
                       <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
-                        <span className={`text-xs sm:text-sm font-medium ${getDifficultyColor(question.Difficulty)}`}>
-                          {question.Difficulty}
+                        <span className={`font-medium ${getDifficultyColor(question.difficulty)}`}>
+                          {question.difficulty}
                         </span>
                       </td>
                       <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-gray-400">
-                        {question['Acceptance %']}
-                      </td>
-                      <td className="hidden md:table-cell px-6 py-4 whitespace-nowrap text-gray-400">
-                        {question['Frequency %']}
+                        {question.acceptanceRate}
                       </td>
                     </tr>
                   );

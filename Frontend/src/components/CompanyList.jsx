@@ -1,9 +1,35 @@
-import { useState, useMemo } from 'react';
-import { getAllCompanies, formatCompanyName } from '../utils/csvParser';
+import { useState, useMemo, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
+
+const formatCompanyName = (slug) => {
+  return slug
+    .split('-')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
 
 const CompanyList = ({ onSelectCompany }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const companies = getAllCompanies();
+  const [companies, setCompanies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { user, logout } = useAuth();
+
+  useEffect(() => {
+    document.title = 'AIM DSA - Home';
+    fetchCompanies();
+  }, []);
+
+  const fetchCompanies = async () => {
+    try {
+      const response = await api.getAllCompanies();
+      setCompanies(response.data.sort());
+    } catch (error) {
+      console.error('Error fetching companies:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredCompanies = useMemo(() => {
     return companies.filter(company =>
@@ -11,12 +37,30 @@ const CompanyList = ({ onSelectCompany }) => {
     );
   }, [searchTerm, companies]);
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#1a1a1a] flex items-center justify-center">
+        <div className="text-white">Loading companies...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#1a1a1a]">
       {/* LeetCode-style Header */}
       <div className="border-b border-gray-700 bg-[#282828]">
         <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-          <div className="flex items-center gap-2 sm:gap-3 mb-2">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <span className="text-[#ffa116] text-lg sm:text-xl">👤</span>
+              <span className="text-white text-sm sm:text-base">{user?.username}</span>
+            </div>
+            <button
+              onClick={logout}
+              className="text-xs sm:text-sm text-gray-400 hover:text-[#ffa116] transition-colors"
+            >
+              Logout
+            </button>
           </div>
           <h2 className="text-lg sm:text-xl font-medium text-white mb-1">Company Interview Questions</h2>
           <p className="text-gray-400 text-xs sm:text-sm">{companies.length} companies</p>
