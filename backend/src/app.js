@@ -13,6 +13,15 @@ app.use(cors({
  app.use(express.static('public'));
  app.use(cookieParser());
  
+// Health check endpoint
+app.get('/health', (req, res) => {
+    res.status(200).json({ 
+        status: 'ok', 
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+    });
+});
+
 // Routes import 
 import userRouter from './routes/user.routes.js';
 import questionRouter from './routes/question.routes.js';
