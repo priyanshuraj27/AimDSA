@@ -84,6 +84,10 @@ class ApiService {
         return await this.request('/questions/companies');
     }
 
+    async getTrendingCompanies() {
+        return await this.request('/questions/companies/trending');
+    }
+
     async getQuestionsByCompany(company, filters = {}) {
         const params = new URLSearchParams();
         if (filters.difficulty && filters.difficulty !== 'all') {

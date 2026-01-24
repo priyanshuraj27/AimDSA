@@ -6,6 +6,7 @@ import {
     updateQuestion,
     deleteQuestion,
     getAllCompanies,
+    getTrendingCompanies,
     bulkCreateQuestions
 } from "../controllers/question.controllers.js";
 
@@ -13,6 +14,7 @@ const router = Router();
 
 // Public routes
 router.route("/companies").get(getAllCompanies);
+router.route("/companies/trending").get(getTrendingCompanies);
 router.route("/company/:company").get(getQuestionsByCompany);
 router.route("/:questionId").get(getQuestionById);
 

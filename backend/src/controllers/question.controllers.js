@@ -158,6 +158,33 @@ const getAllCompanies = asyncHandler(async (req, res) => {
     );
 });
 
+// Get Trending Companies (Sorted by unique question count)
+const getTrendingCompanies = asyncHandler(async (req, res) => {
+    const trending = await Question.aggregate([
+        { $unwind: "$companies" },
+        { 
+            $group: { 
+                _id: { $toLower: "$companies.name" }, 
+                // Use addToSet to count unique question IDs, avoiding double-counts
+                // from multiple timePeriod entries for the same company in one question
+                uniqueQuestions: { $addToSet: "$_id" } 
+            } 
+        },
+        { 
+            $project: {
+                _id: 0,
+                name: "$_id",
+                count: { $size: "$uniqueQuestions" }
+            }
+        },
+        { $sort: { count: -1 } }
+    ]);
+
+    return res.status(200).json(
+        new ApiResponse(200, "Trending companies fetched successfully", trending)
+    );
+});
+
 // Bulk create questions (for importing CSV data)
 const bulkCreateQuestions = asyncHandler(async (req, res) => {
     const { questions } = req.body;
@@ -188,5 +215,6 @@ export {
     updateQuestion,
     deleteQuestion,
     getAllCompanies,
+    getTrendingCompanies,
     bulkCreateQuestions
 };
