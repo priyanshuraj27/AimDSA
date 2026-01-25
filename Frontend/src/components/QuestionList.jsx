@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
 const formatCompanyName = (slug) => {
@@ -6,9 +7,13 @@ const formatCompanyName = (slug) => {
     .split('-')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
-};
+  };
 
-const QuestionList = ({ company, onBack }) => {
+const QuestionList = () => {
+  const { companyName } = useParams();
+  const navigate = useNavigate();
+  const company = companyName; // Use the param as the company slug
+
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPeriod, setSelectedPeriod] = useState('all');
@@ -73,16 +78,20 @@ const QuestionList = ({ company, onBack }) => {
     }
   };
 
-  const selectRandomQuestion = async () => {
-    try {
-      const response = await api.getRandomIncompleteQuestion(company, {
-        difficulty: selectedDifficulty,
-        timePeriod: selectedPeriod
-      });
-      window.open(response.data.url, '_blank');
-    } catch (error) {
-      alert(error.message?.includes('completed') ? 'All questions completed!' : 'No incomplete questions found.');
+  const selectRandomQuestion = () => {
+    const incompleteQuestions = questions.filter(
+      q => !completedQuestions.has(q.questionId)
+    );
+
+    if (incompleteQuestions.length === 0) {
+      alert(completedQuestions.size === questions.length 
+        ? 'All questions in this view are completed!' 
+        : 'No incomplete questions found.');
+      return;
     }
+
+    const randomQuestion = incompleteQuestions[Math.floor(Math.random() * incompleteQuestions.length)];
+    window.open(randomQuestion.url, '_blank');
   };
 
   return (
@@ -91,7 +100,7 @@ const QuestionList = ({ company, onBack }) => {
         {/* Nav */}
         <nav className="mb-10">
           <button 
-            onClick={onBack}
+            onClick={() => navigate('/')}
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors"
           >
             <span className="material-icons-outlined text-lg">arrow_back</span>

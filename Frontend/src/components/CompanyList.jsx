@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import api from '../services/api';
@@ -31,7 +32,7 @@ const getRandomMeta = (name) => {
   };
 };
 
-const CompanyList = ({ onSelectCompany }) => {
+const CompanyList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('trending'); // 'trending' | 'a-z'
   const [trendingData, setTrendingData] = useState([]); // [{ name, count }]
@@ -231,12 +232,12 @@ const CompanyList = ({ onSelectCompany }) => {
                     <span className="text-xs text-slate-400">{company.difficulty}</span>
                   </div>
                   
-                  <button 
-                    onClick={() => onSelectCompany(company.slug)}
+                  <Link 
+                    to={`/${company.slug}`}
                     className="text-[11px] font-bold uppercase tracking-widest text-slate-400 border border-white/10 px-5 py-2 hover:bg-white hover:text-black hover:border-white transition-all"
                   >
                     Practice
-                  </button>
+                  </Link>
                 </div>
               );
             })}

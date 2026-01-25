@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useLocation, Link, useNavigate } from 'react-router-dom';
 
 const Auth = () => {
-  const [isLogin, setIsLogin] = useState(true);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isLogin = location.pathname === '/login';
+  
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -11,7 +15,15 @@ const Auth = () => {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, register } = useAuth();
+  
+  const { login, register, user, loading: authLoading } = useAuth();
+  
+  useEffect(() => {
+    if (user && !authLoading) {
+      navigate('/', { replace: true });
+    }
+  }, [user, authLoading, navigate]);
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -21,6 +33,7 @@ const Auth = () => {
     try {
       if (isLogin) {
         await login({ identifier: formData.username, password: formData.password });
+        navigate('/', { replace: true });
       } else {
         if (!formData.username || !formData.email || !formData.fullName || !formData.password) {
           setError('All fields are required');
@@ -190,16 +203,12 @@ const Auth = () => {
           <div className={`pt-8 border-t border-white/5 ${isLogin ? 'mt-12' : 'mt-8'}`}>
             <p className="text-center text-slate-500 text-sm">
               {isLogin ? "Don't have an account? " : "Already have an account? "}
-              <button 
-                onClick={() => {
-                  setIsLogin(!isLogin);
-                  setError('');
-                  setFormData({ username: '', email: '', fullName: '', password: '' });
-                }}
+              <Link 
+                to={isLogin ? '/signup' : '/login'}
                 className="text-white hover:underline underline-offset-4 ml-1 font-medium"
               >
                 {isLogin ? 'Create an account' : 'Sign in'}
-              </button>
+              </Link>
             </p>
           </div>
           
