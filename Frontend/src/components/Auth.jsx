@@ -41,6 +41,7 @@ const Auth = () => {
           return;
         }
         await register(formData);
+        navigate('/login');
       }
     } catch (err) {
       setError(err.message || 'Authentication failed');
