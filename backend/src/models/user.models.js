@@ -26,10 +26,6 @@ const userSchema = new Schema({
         trim : true,
         index : true,
     },
-    avatar : {
-        type : String,
-        default : "https://api.dicebear.com/7.x/initials/svg?seed=default"
-    },
     password : {
         type : String,
         required : [true,"Password is required"],   

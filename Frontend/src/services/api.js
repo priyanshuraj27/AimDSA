@@ -31,10 +31,29 @@ class ApiService {
 
         try {
             const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
-            const data = await response.json();
+            
+            // Check if response is JSON
+            const contentType = response.headers.get("content-type");
+            const isJson = contentType && contentType.includes("application/json");
+
+            let data;
+            if (isJson) {
+                data = await response.json();
+            } else {
+                data = await response.text();
+            }
 
             if (!response.ok) {
-                throw new Error(data.message || 'API request failed');
+                let errorMessage = 'API request failed';
+                if (isJson && data.message) {
+                    errorMessage = data.message;
+                } else if (typeof data === 'string' && data.length < 200) {
+                     // If text response is short, it might be the error message
+                     errorMessage = data;
+                } else {
+                     errorMessage = `Request failed with status ${response.status}`;
+                }
+                throw new Error(errorMessage);
             }
 
             return data;
