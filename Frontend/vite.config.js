@@ -7,12 +7,4 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   publicDir: 'public',
   assetsInclude: ['**/*.csv'],
-  server: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      }
-    }
-  }
 })
