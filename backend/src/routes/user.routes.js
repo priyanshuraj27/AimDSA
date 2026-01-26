@@ -7,6 +7,7 @@ import {
   refreshAccessToken,
   registerUser,
   updateAccountDetails,
+  sendVerificationEmail
 } from "../controllers/user.controllers.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -16,6 +17,7 @@ const userRouter = Router();
 userRouter.route("/register").post(registerUser);
 userRouter.route("/login").post(loginUser);
 userRouter.route("/refresh-token").post(refreshAccessToken);
+userRouter.route("/send-otp").post(sendVerificationEmail);
 
 // Secured routes - User needs to be logged in
 userRouter.route("/logout").post(verifyJWT, logoutUser);

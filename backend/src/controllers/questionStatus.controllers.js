@@ -23,27 +23,28 @@ const toggleQuestionStatus = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Question not found for this company");
     }
 
-    // Find existing status
-    let status = await QuestionStatus.findOne({
-        user: userId,
-        questionId,
-        company: company.toLowerCase()
-    });
-
-    if (status) {
-        // Toggle existing status
-        status.isCompleted = !status.isCompleted;
-        await status.save();
-    } else {
-        // Create new status as completed
-        status = await QuestionStatus.create({
-            user: userId,
-            question: question._id,
-            questionId,
-            company: company.toLowerCase(),
-            isCompleted: true
-        });
-    }
+    const status = await QuestionStatus.findOneAndUpdate(
+        { user: userId, questionId },
+        [
+            { 
+               $set: { 
+                   // If document exists, toggle isCompleted. If not, set to true.
+                   isCompleted: { 
+                       $cond: { 
+                           if: { $eq: ["$isCompleted", true] }, 
+                           then: false, 
+                           else: true 
+                       } 
+                   },
+                   // Set fields only on creation (or if needed) - simplified for toggle
+                   user: userId,
+                   question: question._id,
+                   questionId: questionId
+                } 
+            }
+        ],
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
     return res.status(200).json(
         new ApiResponse(200, "Question status updated successfully", status)
@@ -62,8 +63,7 @@ const updateQuestionNotes = asyncHandler(async (req, res) => {
     const status = await QuestionStatus.findOneAndUpdate(
         {
             user: userId,
-            questionId,
-            company: company.toLowerCase()
+            questionId
         },
         { $set: { notes } },
         { new: true, upsert: true }
@@ -83,9 +83,9 @@ const getUserQuestionStatuses = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Company name is required");
     }
 
+    // Fetch all statuses for the user (since status is now company-agnostic)
     const statuses = await QuestionStatus.find({
         user: userId,
-        company: company.toLowerCase(),
         isCompleted: true
     }).select('questionId isCompleted completedAt notes');
 
@@ -113,27 +113,32 @@ const getCompletionStats = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Company name is required");
     }
 
-    // Get all completed questions for this company
+    // Get all completed question IDs for this user
     const completedStatuses = await QuestionStatus.find({
         user: userId,
-        company: company.toLowerCase(),
         isCompleted: true
-    }).populate('question', 'difficulty');
+    }).select('questionId');
+    
+    const completedQuestionIds = completedStatuses.map(s => s.questionId);
+
+    // Get all questions for this company that match the completed IDs
+    const completedQuestions = await Question.find({
+        questionId: { $in: completedQuestionIds },
+        'companies.name': company.toLowerCase()
+    }).select('difficulty');
 
     const stats = {
-        total: completedStatuses.length,
+        total: completedQuestions.length,
         easy: 0,
         medium: 0,
         hard: 0
     };
 
-    completedStatuses.forEach(status => {
-        if (status.question) {
-            const difficulty = status.question.difficulty.toLowerCase();
-            if (difficulty === 'easy') stats.easy++;
-            else if (difficulty === 'medium') stats.medium++;
-            else if (difficulty === 'hard') stats.hard++;
-        }
+    completedQuestions.forEach(q => {
+        const difficulty = q.difficulty.toLowerCase();
+        if (difficulty === 'easy') stats.easy++;
+        else if (difficulty === 'medium') stats.medium++;
+        else if (difficulty === 'hard') stats.hard++;
     });
 
     return res.status(200).json(
@@ -183,6 +188,7 @@ const getOverallStats = asyncHandler(async (req, res) => {
 });
 
 // Get a random incomplete question
+// Get a random incomplete question
 const getRandomIncompleteQuestion = asyncHandler(async (req, res) => {
     const { company, difficulty, timePeriod } = req.query;
     const userId = req.user._id;
@@ -211,10 +217,9 @@ const getRandomIncompleteQuestion = asyncHandler(async (req, res) => {
         throw new ApiError(404, "No questions found matching the criteria");
     }
 
-    // Get completed question IDs
+    // Get completed question IDs (Universal - no company filter)
     const completedStatuses = await QuestionStatus.find({
         user: userId,
-        company: company.toLowerCase(),
         isCompleted: true
     }).select('questionId');
 

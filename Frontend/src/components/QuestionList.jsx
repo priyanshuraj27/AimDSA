@@ -20,6 +20,7 @@ const QuestionList = () => {
   const [selectedDifficulty, setSelectedDifficulty] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [completedQuestions, setCompletedQuestions] = useState(new Set());
+  const [hideSolved, setHideSolved] = useState(false);
 
   // Mapped to API values
   const periods = [
@@ -177,13 +178,26 @@ const QuestionList = () => {
             ))}
           </div>
 
+          {/* Hide Solved Toggle */}
+          <div 
+            className="flex items-center gap-3 px-4 py-2 cursor-pointer group"
+            onClick={() => setHideSolved(!hideSolved)}
+          >
+            <span className={`text-sm font-medium transition-colors ${hideSolved ? 'text-slate-900 dark:text-white' : 'text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-300'}`}>
+              Hide Solved
+            </span>
+            <div className={`w-10 h-5 flex items-center rounded-full p-1 duration-300 ease-in-out ${hideSolved ? 'bg-green-500' : 'bg-slate-300 dark:bg-zinc-700'}`}>
+              <div className={`bg-white w-3 h-3 rounded-full shadow-md transform duration-300 ease-in-out ${hideSolved ? 'translate-x-5' : ''}`}></div>
+            </div>
+          </div>
+
           {/* Random Button */}
           <button 
             onClick={selectRandomQuestion}
-            className="ml-auto bg-[#fbbf24] hover:bg-amber-500 text-slate-900 font-bold py-3 px-6 rounded-xl flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-[#fbbf24]/20"
+            className="ml-auto bg-[#fbbf24] hover:bg-amber-500 text-slate-900 font-bold py-2 px-4 text-sm rounded-lg flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-[#fbbf24]/20"
           >
             <span>Pick Random</span>
-            <span className="material-icons-outlined text-lg">casino</span>
+            <span className="material-icons-outlined text-base">casino</span>
           </button>
         </div>
 
@@ -194,7 +208,9 @@ const QuestionList = () => {
           ) : questions.length === 0 ? (
              <div className="text-center py-20 text-slate-500">No questions found matching criteria.</div>
           ) : (
-            questions.map((q) => {
+            questions
+              .filter(q => !hideSolved || !completedQuestions.has(q.questionId))
+              .map((q) => {
               const isCompleted = completedQuestions.has(q.questionId);
               let diffColor = '';
               let diffBg = '';

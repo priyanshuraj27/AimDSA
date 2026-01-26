@@ -18,13 +18,6 @@ const questionStatusSchema = new Schema({
         required: true,
         index: true
     },
-    company: {
-        type: String,
-        required: true,
-        lowercase: true,
-        trim: true,
-        index: true
-    },
     isCompleted: {
         type: Boolean,
         default: false
@@ -39,7 +32,7 @@ const questionStatusSchema = new Schema({
 }, { timestamps: true });
 
 // Compound unique index to prevent duplicate entries
-questionStatusSchema.index({ user: 1, questionId: 1, company: 1 }, { unique: true });
+questionStatusSchema.index({ user: 1, questionId: 1 }, { unique: true });
 
 // Update completedAt when isCompleted changes to true
 questionStatusSchema.pre('save', function(next) {

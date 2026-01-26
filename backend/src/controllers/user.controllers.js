@@ -4,6 +4,7 @@ import {User} from "../models/user.models.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import jwt from "jsonwebtoken"
 import mongoose from "mongoose";
+import nodemailer from "nodemailer";
 
 const generateAccessAndRefreshTokens = async(userId) =>{
     try {
@@ -225,6 +226,58 @@ const updateAccountDetails = asyncHandler(async(req,res)=>{
 
 })
 
+
+const sendVerificationEmail = asyncHandler(async (req, res) => {
+    const { email } = req.body;
+
+    if (!email) {
+        throw new ApiError(400, "Email is required");
+    }
+
+    // Generate a random 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    const transporter = nodemailer.createTransport({
+        host: "smtppro.zoho.in",
+        port: 465,
+        secure: true, // SSL
+        auth: {
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASS,
+        },
+    });
+
+    try {
+        await transporter.sendMail({
+            from: `"AIMDSA" <${process.env.EMAIL_USER}>`,
+            to: email,
+            subject: "Verify your email",
+            text: `Hi,\n\nYour AIMDSA verification code is: ${otp}\n\nThis code is valid for 10 minutes.\nPlease do not share it with anyone.\n\nIf you did not request this verification, you can safely ignore this email.\n\nThanks,\nAIMDSA Team`,
+            html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                    <h2 style="color: #333;">Hi,</h2>
+                    <p>Your <strong>AIMDSA</strong> verification code is:</p>
+                    <h1 style="color: #4CAF50; letter-spacing: 2px;">${otp}</h1>
+                    <p>This code is valid for <strong>10 minutes</strong>.</p>
+                    <p>Please do not share it with anyone.</p>
+                    <p style="color: #666; font-size: 14px;">If you did not request this verification, you can safely ignore this email.</p>
+                    <br/>
+                    <p>Thanks,</p>
+                    <p><strong>AIMDSA Team</strong></p>
+                    <p><a href="mailto:noreply@aimdsa.me" style="color: #007BFF; text-decoration: none;">noreply@aimdsa.me</a></p>
+                </div>
+            `,
+        });
+
+        return res.status(200).json(
+            new ApiResponse(200, "OTP sent successfully", { otp }) // Sending OTP back for testing/verification purpose (usually you wouldn't do this in prod without hashing)
+        );
+    } catch (error) {
+        console.error("Email sending failed:", error);
+        throw new ApiError(500, "Failed to send verification email");
+    }
+});
+
 export {
   registerUser,
   loginUser,
@@ -232,5 +285,6 @@ export {
   refreshAccessToken,
   changeCurrentPassword,
   getCurrentUser,
-  updateAccountDetails
+  updateAccountDetails,
+  sendVerificationEmail
 };
