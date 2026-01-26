@@ -7,17 +7,24 @@ import {
   refreshAccessToken,
   registerUser,
   updateAccountDetails,
-  sendVerificationEmail
+  sendVerificationEmail,
+  verifyEmailAndCreateUser,
+  resendActivationCode
 } from "../controllers/user.controllers.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
 const userRouter = Router();
 
 // Public routes
+// Post to /register sends OTP and returns activation token. User NOT created yet.
 userRouter.route("/register").post(registerUser);
 userRouter.route("/login").post(loginUser);
 userRouter.route("/refresh-token").post(refreshAccessToken);
-userRouter.route("/send-otp").post(sendVerificationEmail);
+userRouter.route("/send-otp").post(sendVerificationEmail); // For generic OTP sending
+
+// Post to /verify-otp with token creates the user.
+userRouter.route("/verify-otp").post( verifyEmailAndCreateUser);
+userRouter.route("/resend-activation").post(resendActivationCode);
 
 // Secured routes - User needs to be logged in
 userRouter.route("/logout").post(verifyJWT, logoutUser);

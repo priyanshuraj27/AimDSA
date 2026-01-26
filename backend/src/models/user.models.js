@@ -33,6 +33,16 @@ const userSchema = new Schema({
     refreshToken : {
         type : String,
     },
+    verificationCode: {
+        type: String,
+    },
+    verificationCodeExpiry: {
+        type: Date,
+    },
+    isVerified: {
+        type: Boolean,
+        default: false,
+    },
 },{timestamps:true});
 
 userSchema.pre("save",async function(next){

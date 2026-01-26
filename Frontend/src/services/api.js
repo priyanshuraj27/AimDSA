@@ -65,14 +65,31 @@ class ApiService {
 
     // Auth APIs
     async register(userData) {
+        // Just initiates registration, returns activation token
         const response = await this.request('/users/register', {
             method: 'POST',
             body: JSON.stringify(userData),
+        });
+        return response;
+    }
+
+    async verifyOtp(payload) {
+        // payload: { email, otp } OR { otp, activationToken }
+        const response = await this.request('/users/verify-otp', {
+            method: 'POST',
+            body: JSON.stringify(payload),
         });
         if (response.data?.accessToken) {
             this.setToken(response.data.accessToken);
         }
         return response;
+    }
+
+    async resendActivation(activationToken) {
+        return await this.request('/users/resend-activation', {
+            method: 'POST',
+            body: JSON.stringify({ activationToken }),
+        });
     }
 
     async login(credentials) {

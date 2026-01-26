@@ -40,7 +40,7 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (userData) => {
     const response = await api.register(userData);
-    setUser(response.data.user);
+    // User is NOT logged in yet. Verification required.
     return response;
   };
 

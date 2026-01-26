@@ -4,6 +4,7 @@ import { DataProvider } from './context/DataContext';
 import CompanyList from './components/CompanyList';
 import QuestionList from './components/QuestionList';
 import Auth from './components/Auth';
+import EmailVerification from './components/EmailVerification';
 import ProtectedRoute from './components/ProtectedRoute';
 import './App.css';
 
@@ -15,6 +16,7 @@ function App() {
           <Routes>
             <Route path="/login" element={<Auth />} />
             <Route path="/signup" element={<Auth />} />
+            <Route path="/verify-email" element={<EmailVerification />} />
             
             {/* Protected Routes */}
             <Route path="/" element={

@@ -7,12 +7,14 @@ const Auth = () => {
   const navigate = useNavigate();
   const isLogin = location.pathname === '/login';
   
+  // Auth Form State
   const [formData, setFormData] = useState({
     username: '',
     email: '',
     fullName: '',
     password: ''
   });
+  
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   
@@ -24,8 +26,7 @@ const Auth = () => {
     }
   }, [user, authLoading, navigate]);
 
-
-  const handleSubmit = async (e) => {
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
@@ -35,13 +36,15 @@ const Auth = () => {
         await login({ identifier: formData.username, password: formData.password });
         navigate('/', { replace: true });
       } else {
+        // Register flow
         if (!formData.username || !formData.email || !formData.fullName || !formData.password) {
           setError('All fields are required');
           setLoading(false);
           return;
         }
-        await register(formData);
-        navigate('/login');
+        const response = await register(formData);
+        const { activationToken } = response.data;
+        navigate('/verify-email', { state: { email: formData.email, activationToken } });
       }
     } catch (err) {
       setError(err.message || 'Authentication failed');
@@ -126,7 +129,8 @@ const Auth = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className={`space-y-4 ${isLogin ? 'space-y-6' : ''}`}>
+          {/* LOGIN / SIGNUP FORM */}
+          <form onSubmit={handleAuthSubmit} className={`space-y-4 ${isLogin ? 'space-y-6' : ''}`}>
             {!isLogin && (
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Full Name</label>
