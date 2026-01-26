@@ -22,6 +22,22 @@ const generateAccessAndRefreshTokens = async(userId) =>{
         throw new ApiError(500, "Something went wrong while generating refresh and access token")
     }
 }
+
+const createTransporter = () => {
+    return nodemailer.createTransport({
+        host: "smtppro.zoho.in",
+        port: 587,
+        secure: false, // STARTTLS is more reliable on Render than port 465
+        auth: {
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASS,
+        },
+        tls: {
+            rejectUnauthorized: false // Helps with some cloud proxy certificates
+        }
+    });
+};
+
 const registerUser = asyncHandler(async (req, res) => {
     const { fullName, email, username, password } = req.body;
 
@@ -43,15 +59,7 @@ const registerUser = asyncHandler(async (req, res) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     // Send Email
-    const transporter = nodemailer.createTransport({
-        host: "smtppro.zoho.in",
-        port: 465,
-        secure: true, // SSL
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-        },
-    });
+    const transporter = createTransporter();
 
     try {
         await transporter.sendMail({
@@ -279,15 +287,7 @@ const sendVerificationEmail = asyncHandler(async (req, res) => {
     // Generate a random 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    const transporter = nodemailer.createTransport({
-        host: "smtppro.zoho.in",
-        port: 465,
-        secure: true, // SSL
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-        },
-    });
+    const transporter = createTransporter();
 
     try {
         // Save OTP to user in database
@@ -414,15 +414,7 @@ const resendActivationCode = asyncHandler(async (req, res) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     // Send Email
-    const transporter = nodemailer.createTransport({
-        host: "smtppro.zoho.in",
-        port: 465,
-        secure: true, // SSL
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-        },
-    });
+    const transporter = createTransporter();
 
     try {
         await transporter.sendMail({
