@@ -6,6 +6,9 @@ import QuestionList from './components/QuestionList';
 import Auth from './components/Auth';
 import EmailVerification from './components/EmailVerification';
 import ProtectedRoute from './components/ProtectedRoute';
+import Privacy from './components/Privacy';
+import Terms from './components/Terms';
+import Help from './components/Help';
 import './App.css';
 
 function App() {
@@ -17,6 +20,9 @@ function App() {
             <Route path="/login" element={<Auth />} />
             <Route path="/signup" element={<Auth />} />
             <Route path="/verify-email" element={<EmailVerification />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/help" element={<Help />} />
             
             {/* Protected Routes */}
             <Route path="/" element={
