@@ -4,7 +4,7 @@ import {User} from "../models/user.models.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import jwt from "jsonwebtoken"
 import mongoose from "mongoose";
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
 const generateAccessAndRefreshTokens = async(userId) =>{
     try {
@@ -23,19 +23,55 @@ const generateAccessAndRefreshTokens = async(userId) =>{
     }
 }
 
-const createTransporter = () => {
-    return nodemailer.createTransport({
-        host: "smtppro.zoho.in",
-        port: 587,
-        secure: false, // STARTTLS is more reliable on Render than port 465
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-        },
-        tls: {
-            rejectUnauthorized: false // Helps with some cloud proxy certificates
-        }
-    });
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+const getEmailTemplate = (otp) => {
+    return `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <style>
+                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #1a1a1a; margin: 0; padding: 0; background-color: #f9f9f9; }
+                .container { max-width: 600px; margin: 40px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #eaeaea; }
+                .header { background: #000000; padding: 30px; text-align: center; }
+                .header h1 { color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 2px; }
+                .content { padding: 40px; text-align: center; }
+                .otp-card { background: #f4f4f4; border-radius: 8px; padding: 20px; margin: 30px 0; border: 1px dashed #cccccc; }
+                .otp-code { font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #000000; margin: 10px 0; }
+                .expiry { color: #666666; font-size: 14px; margin-top: 10px; }
+                .footer { padding: 30px; text-align: center; font-size: 13px; color: #888888; background: #fafafa; border-top: 1px solid #eaeaea; }
+                .footer a { color: #007bff; text-decoration: none; }
+                .security-note { font-size: 12px; color: #999999; margin-top: 20px; padding: 0 20px; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>AIMDSA</h1>
+                </div>
+                <div class="content">
+                    <h2 style="margin-top: 0;">Verify Your Email</h2>
+                    <p>Welcome to AIMDSA! Use the verification code below to complete your registration.</p>
+                    
+                    <div class="otp-card">
+                        <div class="otp-code">${otp}</div>
+                        <div class="expiry">Valid for 10 minutes</div>
+                    </div>
+                    
+                    <p>If you didn't request this, you can safely ignore this email.</p>
+                </div>
+                <div class="footer">
+                    <p>&copy; ${new Date().getFullYear()} AIMDSA Team. All rights reserved.</p>
+                    <p>Questions? <a href="mailto:support@aimdsa.me">support@aimdsa.me</a></p>
+                    <div class="security-note">
+                        Never share your verification code with anyone. Our team will never ask for your code.
+                    </div>
+                </div>
+            </div>
+        </body>
+        </html>
+    `;
 };
 
 const registerUser = asyncHandler(async (req, res) => {
@@ -59,28 +95,12 @@ const registerUser = asyncHandler(async (req, res) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     // Send Email
-    const transporter = createTransporter();
-
     try {
-        await transporter.sendMail({
-            from: `"AIMDSA" <${process.env.EMAIL_USER}>`,
-            to: email,
+        await resend.emails.send({
+            from: "AIMDSA <onboarding@aimdsa.me>",
+            to: [email],
             subject: "Verify your email",
-            text: `Hi,\n\nYour AIMDSA verification code is:\n\n${otp}\n\nThis code is valid for 10 minutes.\nPlease do not share it with anyone.\n\nIf you did not request this verification, you can safely ignore this email.\n\nThanks,\nAIMDSA Team\nnoreply@aimdsa.me`,
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-                    <p>Hi,</p>
-                    <p>Your <strong>AIMDSA</strong> verification code is:</p>
-                    <h2 style="color: #333; letter-spacing: 1px;">${otp}</h2>
-                    <p>This code is valid for <strong>10 minutes</strong>.<br>
-                    Please do not share it with anyone.</p>
-                    <p>If you did not request this verification, you can safely ignore this email.</p>
-                    <br/>
-                    <p>Thanks,<br>
-                    <strong>AIMDSA Team</strong><br>
-                    <a href="mailto:noreply@aimdsa.me" style="color: #007BFF; text-decoration: none;">noreply@aimdsa.me</a></p>
-                </div>
-            `,
+            html: getEmailTemplate(otp),
         });
 
         // Create activation token containing user data and OTP
@@ -287,7 +307,6 @@ const sendVerificationEmail = asyncHandler(async (req, res) => {
     // Generate a random 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    const transporter = createTransporter();
 
     try {
         // Save OTP to user in database
@@ -298,27 +317,11 @@ const sendVerificationEmail = asyncHandler(async (req, res) => {
 
         user.verificationCode = otp;
         user.verificationCodeExpiry = Date.now() + 10 * 60 * 1000; // 10 minutes expiry
-        await user.save({ validateBeforeSave: false });
-
-        await transporter.sendMail({
-            from: `"AIMDSA" <${process.env.EMAIL_USER}>`,
-            to: email,
+        await resend.emails.send({
+            from: "AIMDSA <onboarding@aimdsa.me>",
+            to: [email],
             subject: "Verify your email",
-            text: `Hi,\n\nYour AIMDSA verification code is:\n\n${otp}\n\nThis code is valid for 10 minutes.\nPlease do not share it with anyone.\n\nIf you did not request this verification, you can safely ignore this email.\n\nThanks,\nAIMDSA Team\nnoreply@aimdsa.me`,
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-                    <p>Hi,</p>
-                    <p>Your <strong>AIMDSA</strong> verification code is:</p>
-                    <h2 style="color: #333; letter-spacing: 1px;">${otp}</h2>
-                    <p>This code is valid for <strong>10 minutes</strong>.<br>
-                    Please do not share it with anyone.</p>
-                    <p>If you did not request this verification, you can safely ignore this email.</p>
-                    <br/>
-                    <p>Thanks,<br>
-                    <strong>AIMDSA Team</strong><br>
-                    <a href="mailto:noreply@aimdsa.me" style="color: #007BFF; text-decoration: none;">noreply@aimdsa.me</a></p>
-                </div>
-            `,
+            html: getEmailTemplate(otp),
         });
 
         return res.status(200).json(
@@ -413,29 +416,12 @@ const resendActivationCode = asyncHandler(async (req, res) => {
     // Generate NEW OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    // Send Email
-    const transporter = createTransporter();
-
     try {
-        await transporter.sendMail({
-            from: `"AIMDSA" <${process.env.EMAIL_USER}>`,
-            to: email,
+        await resend.emails.send({
+            from: "AIMDSA <onboarding@aimdsa.me>",
+            to: [email],
             subject: "Verify your email",
-             text: `Hi,\n\nYour AIMDSA verification code is:\n\n${otp}\n\nThis code is valid for 10 minutes.\nPlease do not share it with anyone.\n\nIf you did not request this verification, you can safely ignore this email.\n\nThanks,\nAIMDSA Team\nnoreply@aimdsa.me`,
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
-                    <p>Hi,</p>
-                    <p>Your <strong>AIMDSA</strong> verification code is:</p>
-                    <h2 style="color: #333; letter-spacing: 1px;">${otp}</h2>
-                    <p>This code is valid for <strong>10 minutes</strong>.<br>
-                    Please do not share it with anyone.</p>
-                    <p>If you did not request this verification, you can safely ignore this email.</p>
-                    <br/>
-                    <p>Thanks,<br>
-                    <strong>AIMDSA Team</strong><br>
-                    <a href="mailto:noreply@aimdsa.me" style="color: #007BFF; text-decoration: none;">noreply@aimdsa.me</a></p>
-                </div>
-            `,
+            html: getEmailTemplate(otp),
         });
 
         // Create NEW activation token

@@ -39,6 +39,8 @@ const CompanyList = () => {
   const { companies: allCompanySlugs, getCompanies } = useData();
   const { user, logout } = useAuth();
   
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  
   useEffect(() => {
     document.title = 'AimDSA | Professional Interview Prep';
     getCompanies();
@@ -53,6 +55,13 @@ const CompanyList = () => {
        }
     };
     fetchTrending();
+    
+    // Close menu on resize to desktop
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) setShowProfileMenu(false);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, [getCompanies]);
 
   const displayList = useMemo(() => {
@@ -132,12 +141,6 @@ const CompanyList = () => {
           </div>
         </div>
         
-        <footer className="flex items-center gap-8 text-[11px] uppercase tracking-widest text-slate-600 font-medium">
-          <a href="#" className="hover:text-white transition-colors">Privacy</a>
-          <a href="#" className="hover:text-white transition-colors">Terms</a>
-          <a href="#" className="hover:text-white transition-colors">Help</a>
-          <span className="ml-auto opacity-50">© 2026 AimDSA</span>
-        </footer>
       </aside>
 
       {/* RIGHT MAIN (Scrollable) */}
@@ -165,8 +168,37 @@ const CompanyList = () => {
             <span className="material-symbols-outlined text-white text-lg">terminal</span>
             <span className="font-bold text-sm tracking-widest text-white uppercase">AimDSA</span>
           </div>
-          <div className="w-8 h-8 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-[10px] text-white">
-            {user?.username?.[0]?.toUpperCase() || 'U'}
+          
+          <div className="relative">
+            <button 
+              onClick={() => setShowProfileMenu(!showProfileMenu)}
+              className={`w-10 h-10 rounded-full bg-slate-800 border flex items-center justify-center text-xs font-bold text-white transition-all ${showProfileMenu ? 'border-[#fbbf24] shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/10'}`}
+            >
+              {user?.username?.[0]?.toUpperCase() || 'U'}
+            </button>
+
+            {/* Mobile Dropdown */}
+            {showProfileMenu && (
+              <>
+                <div 
+                  className="fixed inset-0 z-40 bg-black/20" 
+                  onClick={() => setShowProfileMenu(false)}
+                ></div>
+                <div className="absolute right-0 mt-3 w-48 bg-[#141414] border border-white/10 rounded-xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="px-4 py-3 border-b border-white/5 mb-1">
+                    <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold mb-0.5">Signed in as</p>
+                    <p className="text-white text-sm font-semibold truncate">{user?.username}</p>
+                  </div>
+                  <button
+                    onClick={logout}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-white/5 rounded-lg transition-colors text-left"
+                  >
+                    <span className="material-symbols-outlined text-lg">logout</span>
+                    <span className="font-medium">Sign Out</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </header>
 
@@ -223,14 +255,12 @@ const CompanyList = () => {
                     </div>
                     <div>
                       <h3 className="text-white font-medium text-lg leading-none mb-1">{company.name}</h3>
-                      <p className="text-xs text-slate-500">{company.industry} • {company.location} • <span className="text-[#fbbf24]">{company.count} Questions</span></p>
+                      <p className="text-xs text-slate-500 font-medium">
+                        <span className="text-[#fbbf24]">{company.count} Questions</span> available
+                      </p>
                     </div>
                   </div>
                   
-                  <div className="hidden sm:flex flex-col items-end mr-12">
-                    <span className="text-[10px] text-slate-600 uppercase font-bold tracking-widest mb-1">Difficulty</span>
-                    <span className="text-xs text-slate-400">{company.difficulty}</span>
-                  </div>
                   
                   <Link 
                     to={`/${company.slug}`}
@@ -259,6 +289,13 @@ const CompanyList = () => {
               <div className="w-1 h-1 rounded-full bg-white/20"></div>
             </div>
           </div>
+
+          <footer className="mt-24 pb-8 flex items-center justify-end gap-8 text-[10px] uppercase tracking-widest text-slate-600 font-medium border-t border-white/5 pt-8">
+            <a href="#" className="hover:text-white transition-colors">Privacy</a>
+            <a href="#" className="hover:text-white transition-colors">Terms</a>
+            <a href="#" className="hover:text-white transition-colors">Help</a>
+            <span className="opacity-40">© 2026 AimDSA</span>
+          </footer>
         </div>
       </main>
     </div>
