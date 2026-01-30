@@ -26,6 +26,7 @@ const QuestionList = () => {
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
+  const [difficultyStats, setDifficultyStats] = useState({ Easy: 0, Medium: 0, Hard: 0 });
 
   // Mapped to API values
   const periods = [
@@ -56,10 +57,13 @@ const QuestionList = () => {
         api.getUserQuestionStatuses(company)
       ]);
       
-      // Backend now returns { questions, pagination }
+      // Backend now returns { questions, pagination, difficultyStats }
       if (questionsRes.data.pagination) {
           setQuestions(questionsRes.data.questions);
           setPagination(questionsRes.data.pagination);
+          if (questionsRes.data.difficultyStats) {
+             setDifficultyStats(questionsRes.data.difficultyStats);
+          }
       } else {
           // Fallback for old API response structure if needed
           setQuestions(questionsRes.data);
@@ -73,11 +77,8 @@ const QuestionList = () => {
     }
   };
 
-  const difficultyStats = useMemo(() => {
-    const stats = { Easy: 0, Medium: 0, Hard: 0 };
-    questions.forEach(q => { if (stats[q.difficulty] !== undefined) stats[q.difficulty]++; });
-    return stats;
-  }, [questions]);
+  // Removed local difficultyStats calculation useMemo
+
 
   const toggleQuestionStatus = async (questionId) => {
     try {

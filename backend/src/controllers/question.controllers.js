@@ -30,6 +30,19 @@ const getQuestionsByCompany = asyncHandler(async (req, res) => {
     // Get Total Count for Pagination
     const totalQuestions = await Question.countDocuments(query);
 
+    // Get Difficulty Stats (Global for this company, ignoring other filters except company)
+    const statsAggregation = await Question.aggregate([
+        { $match: { 'companies.name': company.toLowerCase() } },
+        { $group: { _id: "$difficulty", count: { $sum: 1 } } }
+    ]);
+
+    const difficultyStats = { Easy: 0, Medium: 0, Hard: 0 };
+    statsAggregation.forEach(stat => {
+        if (difficultyStats[stat._id] !== undefined) {
+            difficultyStats[stat._id] = stat.count;
+        }
+    });
+
     let questions = await Question.find(query)
         .sort({ questionId: 1 })
         .skip(skip)
@@ -76,6 +89,7 @@ const getQuestionsByCompany = asyncHandler(async (req, res) => {
     return res.status(200).json(
         new ApiResponse(200, "Questions fetched successfully", {
             questions,
+            difficultyStats, // Added stats
             pagination: {
                 total: totalQuestions,
                 page: pageNum,

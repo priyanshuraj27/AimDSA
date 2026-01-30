@@ -10,6 +10,9 @@ import Privacy from './components/Privacy';
 import Terms from './components/Terms';
 import Help from './components/Help';
 import TargetTrack from './components/TargetTrack';
+import StartInterview from './components/StartInterview';
+import InterviewWorkspace from './components/InterviewWorkspace';
+import InterviewFeedback from './components/InterviewFeedback';
 import './App.css';
 
 function App() {
@@ -36,6 +39,24 @@ function App() {
             <Route path="/:companyName" element={
               <ProtectedRoute>
                 <QuestionList />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/start-interview" element={
+              <ProtectedRoute>
+                <StartInterview />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/interview" element={
+              <ProtectedRoute>
+                <InterviewWorkspace />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/interview/feedback" element={
+              <ProtectedRoute>
+                <InterviewFeedback />
               </ProtectedRoute>
             } />
 
