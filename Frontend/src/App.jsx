@@ -9,6 +9,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Privacy from './components/Privacy';
 import Terms from './components/Terms';
 import Help from './components/Help';
+import TargetTrack from './components/TargetTrack';
 import './App.css';
 
 function App() {
@@ -23,6 +24,7 @@ function App() {
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/help" element={<Help />} />
+            <Route path="/target-track" element={<TargetTrack />} />
             
             {/* Protected Routes */}
             <Route path="/" element={
