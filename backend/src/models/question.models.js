@@ -20,6 +20,11 @@ const questionSchema = new Schema({
         enum: ['Easy', 'Medium', 'Hard'],
         required: true
     },
+    topic: {
+        type: [String],
+        default: [],
+        trim: true
+    },
     companies: {
         type: [{
             name: {

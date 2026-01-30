@@ -21,6 +21,11 @@ const QuestionList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [completedQuestions, setCompletedQuestions] = useState(new Set());
   const [hideSolved, setHideSolved] = useState(false);
+  
+  // Pagination State
+  const [page, setPage] = useState(1);
+  const [limit] = useState(20);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
 
   // Mapped to API values
   const periods = [
@@ -35,7 +40,7 @@ const QuestionList = () => {
 
   useEffect(() => {
     fetchData();
-  }, [company, selectedPeriod, selectedDifficulty, searchTerm]);
+  }, [company, selectedPeriod, selectedDifficulty, searchTerm, page]); // Trigger on page change
 
   const fetchData = async () => {
     setLoading(true);
@@ -43,14 +48,23 @@ const QuestionList = () => {
       const [questionsRes, statusRes] = await Promise.all([
         api.getQuestionsByCompany(company, {
           difficulty: selectedDifficulty,
-          // Map UI period to API expected format if needed, keeping simple for now
           timePeriod: selectedPeriod === '1-year' ? '12-months' : selectedPeriod, 
-          search: searchTerm
+          search: searchTerm,
+          page,
+          limit
         }),
         api.getUserQuestionStatuses(company)
       ]);
       
-      setQuestions(questionsRes.data);
+      // Backend now returns { questions, pagination }
+      if (questionsRes.data.pagination) {
+          setQuestions(questionsRes.data.questions);
+          setPagination(questionsRes.data.pagination);
+      } else {
+          // Fallback for old API response structure if needed
+          setQuestions(questionsRes.data);
+      }
+      
       setCompletedQuestions(new Set(Object.keys(statusRes.data)));
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -96,113 +110,118 @@ const QuestionList = () => {
   };
 
   return (
-    <div className="bg-[#f8fafc] dark:bg-[#0a0a0a] text-slate-900 dark:text-slate-100 min-h-screen font-sans">
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        {/* Nav */}
-        <nav className="mb-10">
-          <button 
-            onClick={() => navigate('/')}
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors"
-          >
-            <span className="material-icons-outlined text-lg">arrow_back</span>
-            Back to Companies
-          </button>
-        </nav>
+    <div className="bg-[#F9FAFB] dark:bg-[#0B0B0B] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 font-sans">
+      <div className="max-w-7xl mx-auto px-4 py-8 lg:px-8">
+        {/* Navigation */}
+        <button 
+          onClick={() => navigate('/')}
+          className="inline-flex items-center text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[#FBBF24] transition-colors mb-8"
+        >
+          <span className="material-icons-outlined text-base mr-1">arrow_back</span>
+          Back to Companies
+        </button>
 
-        {/* Header */}
-        <header className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <h1 className="text-5xl font-extrabold font-display tracking-tight mb-3 text-slate-900 dark:text-white">
-              {formatCompanyName(company)}
-            </h1>
-            <p className="text-lg text-slate-500 dark:text-slate-400">
-              Curated interview questions & frequency analysis
-            </p>
+            <h1 className="text-5xl font-bold mb-3 tracking-tight">{formatCompanyName(company)}</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-lg">Curated interview questions & frequency analysis</p>
           </div>
-          <div className="flex gap-12">
+          <div className="flex items-center gap-8 md:gap-12">
             <div className="text-center">
-              <p className="text-[10px] uppercase tracking-widest font-bold text-slate-400 dark:text-slate-500 mb-1">Easy</p>
-              <p className="text-2xl font-bold text-[#14b8a6]">{difficultyStats.Easy}</p>
+              <div className="text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold mb-1">Easy</div>
+              <div className="text-2xl font-bold text-teal-500 dark:text-teal-400">{difficultyStats.Easy}</div>
             </div>
             <div className="text-center">
-              <p className="text-[10px] uppercase tracking-widest font-bold text-slate-400 dark:text-slate-500 mb-1">Medium</p>
-              <p className="text-2xl font-bold text-[#eab308]">{difficultyStats.Medium}</p>
+              <div className="text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold mb-1">Medium</div>
+              <div className="text-2xl font-bold text-yellow-500 dark:text-yellow-400">{difficultyStats.Medium}</div>
             </div>
             <div className="text-center">
-              <p className="text-[10px] uppercase tracking-widest font-bold text-slate-400 dark:text-slate-500 mb-1">Hard</p>
-              <p className="text-2xl font-bold text-[#ef4444]">{difficultyStats.Hard}</p>
+              <div className="text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold mb-1">Hard</div>
+              <div className="text-2xl font-bold text-rose-500 dark:text-rose-400">{difficultyStats.Hard}</div>
             </div>
           </div>
-        </header>
-
-        {/* Controls */}
-        <div className="flex flex-wrap items-center gap-4 mb-8">
-          {/* Search */}
-          <div className="relative flex-1 min-w-[300px]">
-            <span className="material-icons-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">search</span>
-            <input 
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-zinc-900/50 border-none focus:ring-2 focus:ring-[#fbbf24]/50 py-3 pl-12 pr-4 rounded-xl text-sm placeholder:text-slate-500 dark:placeholder:text-slate-600 outline-none text-white transition-all"
-              placeholder="Search questions..." 
-            />
-          </div>
-
-          {/* Time Period */}
-          <div className="relative">
-             <select 
-               value={selectedPeriod}
-               onChange={(e) => setSelectedPeriod(e.target.value)}
-               className="appearance-none bg-slate-100 dark:bg-zinc-900/50 border-none focus:ring-2 focus:ring-[#fbbf24]/50 py-3 pl-5 pr-10 rounded-xl text-sm font-medium cursor-pointer text-white outline-none"
-             >
-               {periods.map(p => <option key={p.value} value={p.value} className="bg-zinc-900">{p.label}</option>)}
-             </select>
-             <span className="material-icons-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">expand_more</span>
-          </div>
-
-          {/* Difficulty Tabs */}
-          <div className="flex p-1 bg-slate-100 dark:bg-zinc-900/50 rounded-xl">
-            {['all', 'Easy', 'Medium', 'Hard'].map((diff) => (
-              <button
-                key={diff}
-                onClick={() => setSelectedDifficulty(diff)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  selectedDifficulty === diff 
-                    ? 'bg-white dark:bg-zinc-800 shadow-sm dark:text-white font-semibold' 
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-                }`}
-              >
-                {diff === 'all' ? 'All' : diff}
-              </button>
-            ))}
-          </div>
-
-          {/* Hide Solved Toggle */}
-          <div 
-            className="flex items-center gap-3 px-4 py-2 cursor-pointer group"
-            onClick={() => setHideSolved(!hideSolved)}
-          >
-            <span className={`text-sm font-medium transition-colors ${hideSolved ? 'text-slate-900 dark:text-white' : 'text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-300'}`}>
-              Hide Solved
-            </span>
-            <div className={`w-10 h-5 flex items-center rounded-full p-1 duration-300 ease-in-out ${hideSolved ? 'bg-green-500' : 'bg-slate-300 dark:bg-zinc-700'}`}>
-              <div className={`bg-white w-3 h-3 rounded-full shadow-md transform duration-300 ease-in-out ${hideSolved ? 'translate-x-5' : ''}`}></div>
-            </div>
-          </div>
-
-          {/* Random Button */}
-          <button 
-            onClick={selectRandomQuestion}
-            className="ml-auto bg-[#fbbf24] hover:bg-amber-500 text-slate-900 font-bold py-2 px-4 text-sm rounded-lg flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-[#fbbf24]/20"
-          >
-            <span>Pick Random</span>
-            <span className="material-icons-outlined text-base">casino</span>
-          </button>
         </div>
 
-        {/* List */}
+        {/* Controls Section */}
+        <div className="flex flex-col xl:flex-row xl:items-center gap-4 mb-8">
+          <div className="flex-grow flex flex-col md:flex-row gap-4">
+            {/* Search */}
+            <div className="relative flex-grow max-w-md">
+              <span className="material-icons-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+              <input 
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-zinc-900 border-none rounded-lg focus:ring-2 focus:ring-[#FBBF24]/50 transition-all outline-none text-slate-900 dark:text-slate-100" 
+                placeholder="Search questions..." 
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            
+            {/* Time Period */}
+            <select 
+              className="bg-slate-100 dark:bg-zinc-900 border-none rounded-lg px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#FBBF24]/50 outline-none cursor-pointer text-slate-900 dark:text-slate-100"
+              value={selectedPeriod}
+              onChange={(e) => setSelectedPeriod(e.target.value)}
+            >
+              {periods.map(p => <option key={p.value} value={p.value} className="dark:bg-zinc-900">{p.label}</option>)}
+            </select>
+
+            {/* Difficulty Tabs */}
+            <div className="inline-flex p-1 bg-slate-100 dark:bg-zinc-900 rounded-lg">
+              {['all', 'Easy', 'Medium', 'Hard'].map((diff) => (
+                <button
+                  key={diff}
+                  onClick={() => setSelectedDifficulty(diff)}
+                  className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    selectedDifficulty === diff
+                    ? 'bg-white dark:bg-zinc-800 shadow-sm text-slate-900 dark:text-white'
+                    : 'text-slate-500 hover:bg-white/50 dark:hover:bg-zinc-800/50 hover:text-slate-700 dark:hover:text-slate-300'
+                  }`}
+                >
+                  {diff === 'all' ? 'All' : diff}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-6">
+            {/* Hide Solved Toggle */}
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Hide Solved</span>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input 
+                  type="checkbox" 
+                  className="sr-only peer" 
+                  checked={hideSolved}
+                  onChange={() => setHideSolved(!hideSolved)}
+                />
+                <div className="w-11 h-6 bg-slate-200 dark:bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FBBF24]"></div>
+              </label>
+            </div>
+
+            {/* Random Button */}
+            <button 
+              onClick={selectRandomQuestion}
+              className="flex items-center gap-2 bg-[#FBBF24] text-slate-900 px-6 py-2.5 rounded-lg font-bold shadow-lg shadow-[#FBBF24]/20 hover:scale-[1.02] active:scale-95 transition-all"
+            >
+              <span>Pick Random</span>
+              <span className="material-icons-outlined text-lg">casino</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Questions List */}
         <div className="space-y-1">
+          {/* List Header */}
+          <div className="hidden md:grid grid-cols-12 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-zinc-800">
+            <div className="col-span-1">Status</div>
+            <div className="col-span-7">Question</div>
+            <div className="col-span-2 text-center">Difficulty</div>
+            <div className="col-span-2 text-right">Acceptance</div>
+          </div>
+
+          {/* List Items */}
           {loading ? (
              <div className="text-center py-20 text-slate-500">Loading questions...</div>
           ) : questions.length === 0 ? (
@@ -211,65 +230,191 @@ const QuestionList = () => {
             questions
               .filter(q => !hideSolved || !completedQuestions.has(q.questionId))
               .map((q) => {
-              const isCompleted = completedQuestions.has(q.questionId);
-              let diffColor = '';
-              let diffBg = '';
-              let checkColor = '';
-              
-              if (q.difficulty === 'Easy') { diffColor = 'text-[#14b8a6]'; diffBg = 'bg-[#14b8a6]/10 border-[#14b8a6]/20'; checkColor = 'bg-[#14b8a6]/20 text-[#14b8a6]'; }
-              else if (q.difficulty === 'Medium') { diffColor = 'text-[#eab308]'; diffBg = 'bg-[#eab308]/10 border-[#eab308]/20'; checkColor = 'bg-[#eab308]/20 text-[#eab308]'; }
-              else { diffColor = 'text-[#ef4444]'; diffBg = 'bg-[#ef4444]/10 border-[#ef4444]/20'; checkColor = 'bg-[#ef4444]/20 text-[#ef4444]'; }
+                const isCompleted = completedQuestions.has(q.questionId);
+                let diffClass = '';
+                let bgClass = '';
+                let checkboxBg = '';
+                let checkboxIconText = '';
+                
+                if (q.difficulty === 'Easy') {
+                  diffClass = 'text-teal-600 dark:text-teal-400 border-teal-500/20';
+                  bgClass = 'bg-teal-500/10 dark:bg-teal-500/20';
+                  checkboxBg = 'bg-teal-500/10 dark:bg-teal-500/20';
+                  checkboxIconText = 'text-teal-500';
+                } else if (q.difficulty === 'Medium') {
+                  diffClass = 'text-yellow-600 dark:text-yellow-500 border-yellow-500/20';
+                  bgClass = 'bg-yellow-500/10 dark:bg-yellow-500/20';
+                  checkboxBg = 'bg-yellow-500/10 dark:bg-yellow-500/20';
+                  checkboxIconText = 'text-yellow-500';
+                } else {
+                  diffClass = 'text-rose-600 dark:text-rose-400 border-rose-500/20';
+                  bgClass = 'bg-rose-500/10 dark:bg-rose-500/20';
+                  checkboxBg = 'bg-rose-500/10 dark:bg-rose-500/20';
+                  checkboxIconText = 'text-rose-500';
+                }
 
-              return (
-                <div 
-                  key={q.questionId}
-                  className="group flex items-center p-4 hover:bg-slate-50 dark:hover:bg-zinc-900/40 rounded-2xl transition-all cursor-pointer"
-                >
-                  <div className="flex items-center gap-5 flex-1">
-                    <button 
-                      onClick={() => toggleQuestionStatus(q.questionId)}
-                      className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
-                        isCompleted 
-                          ? checkColor 
-                          : 'border-2 border-slate-200 dark:border-zinc-800 group-hover:border-slate-300 dark:group-hover:border-zinc-700'
-                      }`}
-                    >
-                      {isCompleted && <span className="material-icons-outlined text-lg font-bold">check</span>}
-                    </button>
-                    
-                    <div className="flex items-baseline gap-2">
-                       <span className="text-xs font-mono text-slate-400 dark:text-slate-600 w-12">#{q.questionId}</span>
-                       <a 
-                         href={q.url} 
-                         target="_blank" 
-                         rel="noopener noreferrer"
-                         className={`font-semibold text-slate-800 dark:text-slate-200 group-hover:text-[#fbbf24] transition-colors ${isCompleted ? 'decoration-slate-600 line-through opacity-50' : ''}`}
+                return (
+                  <div 
+                    key={q.questionId}
+                    className="grid grid-cols-1 md:grid-cols-12 items-center px-4 py-4 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors group cursor-pointer"
+                  >
+                    {/* Status Column */}
+                    <div className="hidden md:flex col-span-1 items-center">
+                       <div 
+                         onClick={(e) => { e.stopPropagation(); toggleQuestionStatus(q.questionId); }}
+                         className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer transition-all ${
+                           isCompleted 
+                             ? checkboxBg 
+                             : 'border-2 border-slate-200 dark:border-zinc-800 group-hover:border-slate-300 dark:group-hover:border-zinc-700'
+                         }`}
                        >
-                         {q.title}
-                       </a>
+                         {isCompleted && <span className={`material-icons-outlined text-sm font-bold ${checkboxIconText}`}>check</span>}
+                       </div>
+                    </div>
+
+                    {/* Question Column */}
+                    <div 
+                      className="col-span-7 flex flex-col gap-2 overflow-hidden"
+                      onClick={() => window.open(q.url, '_blank')}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className={`text-sm font-medium transition-colors ${
+                          isCompleted ? 'text-slate-400 group-hover:text-slate-500' : 'text-slate-500 dark:text-slate-400'
+                        }`}>
+                          #{q.questionId}
+                        </span>
+                        <h3 className={`text-base font-semibold transition-colors ${
+                          isCompleted 
+                            ? 'text-slate-400 line-through' 
+                            : 'text-slate-900 dark:text-white group-hover:text-[#FBBF24]'
+                        }`}>
+                          {q.title}
+                        </h3>
+                      </div>
+                      
+                      {/* Topics */}
+                      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                        {q.topic && q.topic.length > 0 ? (
+                           q.topic.slice(0, 4).map((t, i) => (
+                             <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-slate-400 whitespace-nowrap uppercase tracking-tighter">
+                               {t}
+                             </span>
+                           ))
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-slate-400 whitespace-nowrap uppercase tracking-tighter">
+                            DSA
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Difficulty Column */}
+                    <div className="col-span-2 flex justify-center mt-3 md:mt-0">
+                      <span className={`px-3 py-1 text-[11px] font-black uppercase rounded border ${bgClass} ${diffClass}`}>
+                        {q.difficulty}
+                      </span>
+                    </div>
+
+                    {/* Acceptance Column */}
+                    <div className="col-span-2 text-right mt-3 md:mt-0">
+                      <div className="text-[10px] uppercase text-slate-400 font-bold mb-0.5 md:hidden">Acceptance</div>
+                      <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                        {q.acceptanceRate || 'N/A'}
+                      </span>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-12">
-                     <span className={`difficulty-tag ${diffBg} ${diffColor} border`}>
-                       {q.difficulty}
-                     </span>
-                     <div className="text-right w-24 hidden sm:block">
-                        <p className="text-[10px] text-slate-400 dark:text-slate-600 uppercase font-bold tracking-tighter">Acceptance</p>
-                        <p className="text-sm font-mono font-medium text-slate-600 dark:text-slate-400">{q.acceptanceRate}</p>
-                     </div>
-                  </div>
-                </div>
-              );
-            })
+                );
+              })
           )}
         </div>
 
-        <footer className="mt-16 pt-8 border-t border-slate-200 dark:border-zinc-800 text-center">
-          <p className="text-sm text-slate-500 dark:text-slate-600">
-             Data refresh cycle: Weekly.
-          </p>
-        </footer>
+        {/* Footer */}
+        <div className="mt-12 flex items-center justify-between">
+           <p className="text-sm text-slate-500 dark:text-slate-400">
+             Showing {questions.length > 0 ? (page - 1) * limit + 1 : 0} to {Math.min(page * limit, pagination.total)} of {pagination.total} questions
+           </p>
+           
+           {/* Pagination Controls */}
+           <div className="flex items-center gap-2">
+             <button 
+               onClick={() => setPage(p => Math.max(1, p - 1))}
+               disabled={page === 1}
+               className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-slate-500 dark:text-slate-400"
+             >
+               <span className="material-icons-outlined">chevron_left</span>
+             </button>
+             
+             <div className="flex gap-1">
+               {(() => {
+                 const totalPages = pagination.totalPages;
+                 const maxVisible = 5; // Total buttons we want to show roughly
+                 let pages = [];
+
+                 if (totalPages <= maxVisible + 2) {
+                   // Small number of pages, show all
+                   pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+                 } else {
+                   // Always show 1
+                   pages.push(1);
+                   
+                   if (page > 3) {
+                     pages.push('...');
+                   }
+
+                   let start = Math.max(2, page - 1);
+                   let end = Math.min(totalPages - 1, page + 1);
+
+                   // Adjust window if close to boundaries
+                   if (page <= 3) {
+                       end = Math.min(totalPages - 1, 4); // 1, 2, 3, 4 ...
+                   } else if (page >= totalPages - 2) {
+                       start = Math.max(2, totalPages - 3); // ... 60, 61, 62, 63
+                   }
+
+                   for (let i = start; i <= end; i++) {
+                     pages.push(i);
+                   }
+
+                   if (page < totalPages - 2) {
+                     pages.push('...');
+                   }
+                   
+                   // Always show last
+                   pages.push(totalPages);
+                 }
+
+                 return pages.map((p, i) => (
+                   p === '...' ? (
+                     <span key={`dots-${i}`} className="w-9 h-9 flex items-center justify-center text-slate-500 dark:text-slate-400">...</span>
+                   ) : (
+                     <button 
+                       key={p}
+                       onClick={() => setPage(p)}
+                       className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors font-bold text-sm ${
+                         page === p 
+                           ? 'bg-[#FBBF24] text-slate-900' 
+                           : 'hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-600 dark:text-slate-400'
+                       }`}
+                     >
+                       {p}
+                     </button>
+                   )
+                 ));
+               })()}
+             </div>
+
+             <button 
+               onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
+               disabled={page === pagination.totalPages || pagination.totalPages === 0}
+               className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-slate-500 dark:text-slate-400"
+             >
+               <span className="material-icons-outlined">chevron_right</span>
+             </button>
+           </div>
+        </div>
+
+
+
       </div>
     </div>
   );

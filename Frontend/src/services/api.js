@@ -135,6 +135,12 @@ class ApiService {
         if (filters.search) {
             params.append('search', filters.search);
         }
+        if (filters.page) {
+            params.append('page', filters.page);
+        }
+        if (filters.limit) {
+            params.append('limit', filters.limit);
+        }
 
         const query = params.toString() ? `?${params.toString()}` : '';
         return await this.request(`/questions/company/${company}${query}`);
