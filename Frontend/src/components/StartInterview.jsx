@@ -24,19 +24,12 @@ const StartInterview = () => {
   }, []);
 
   const handleStartInterview = async () => {
-    // Logic to start interview - potentially picking a random question
-    // For now, logging the selection or navigating if a specific flow is desired
-    console.log('Starting interview for', selectedCompany || 'General', difficulty);
-    
-    // If we want to pick a question immediately:
-    /*
-    try {
-        setLoading(true);
-        // Assuming there is an endpoint or logic to pick a question
-        // const q = await api.pickQuestion({ company: selectedCompany, difficulty });
-        // window.location.href = q.url; 
-    } catch (e) { ... }
-    */
+    navigate('/interview', { 
+      state: { 
+        company: selectedCompany, 
+        difficulty: difficulty 
+      } 
+    });
   };
 
   return (

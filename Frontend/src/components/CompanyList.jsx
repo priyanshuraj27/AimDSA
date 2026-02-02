@@ -175,8 +175,12 @@ const CompanyList = () => {
                 Sign Out
               </button>
            </div>
-           <div className="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-sm font-bold text-white shadow-lg">
-              {user?.username?.[0]?.toUpperCase() || 'U'}
+           <div className="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-sm font-bold text-white shadow-lg overflow-hidden">
+              {user?.imageUrl ? (
+                <img src={user.imageUrl} alt={user.username || 'User'} className="w-full h-full object-cover" />
+              ) : (
+                user?.username?.[0]?.toUpperCase() || 'U'
+              )}
            </div>
         </div>
 
@@ -190,9 +194,13 @@ const CompanyList = () => {
           <div className="relative">
             <button 
               onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className={`w-10 h-10 rounded-full bg-slate-800 border flex items-center justify-center text-xs font-bold text-white transition-all ${showProfileMenu ? 'border-[#fbbf24] shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/10'}`}
+              className={`w-10 h-10 rounded-full bg-slate-800 border flex items-center justify-center text-xs font-bold text-white transition-all overflow-hidden ${showProfileMenu ? 'border-[#fbbf24] shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/10'}`}
             >
-              {user?.username?.[0]?.toUpperCase() || 'U'}
+              {user?.imageUrl ? (
+                <img src={user.imageUrl} alt={user.username || 'User'} className="w-full h-full object-cover" />
+              ) : (
+                user?.username?.[0]?.toUpperCase() || 'U'
+              )}
             </button>
 
             {/* Mobile Dropdown */}

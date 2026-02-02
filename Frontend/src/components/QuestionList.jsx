@@ -21,6 +21,7 @@ const QuestionList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [completedQuestions, setCompletedQuestions] = useState(new Set());
   const [hideSolved, setHideSolved] = useState(false);
+  const [hideTags, setHideTags] = useState(false);
   
   // Pagination State
   const [page, setPage] = useState(1);
@@ -32,7 +33,7 @@ const QuestionList = () => {
   const periods = [
     { value: 'all', label: 'All Time' },
     { value: '6-months', label: 'Last 6 Months' },
-    { value: '1-year', label: 'Last Year' }, // Assuming API supports this or similar
+    { value: '1-year', label: 'Last Year' }, 
   ];
 
   useEffect(() => {
@@ -201,6 +202,20 @@ const QuestionList = () => {
               </label>
             </div>
 
+            {/* Hide Tags Toggle */}
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Hide Tags</span>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input 
+                  type="checkbox" 
+                  className="sr-only peer" 
+                  checked={hideTags}
+                  onChange={() => setHideTags(!hideTags)}
+                />
+                <div className="w-11 h-6 bg-slate-200 dark:bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FBBF24]"></div>
+              </label>
+            </div>
+
             {/* Random Button */}
             <button 
               onClick={selectRandomQuestion}
@@ -294,6 +309,7 @@ const QuestionList = () => {
                       </div>
                       
                       {/* Topics */}
+                      {!hideTags && (
                       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                         {q.topic && q.topic.length > 0 ? (
                            q.topic.slice(0, 4).map((t, i) => (
@@ -307,6 +323,7 @@ const QuestionList = () => {
                           </span>
                         )}
                       </div>
+                      )}
                     </div>
 
                     {/* Difficulty Column */}

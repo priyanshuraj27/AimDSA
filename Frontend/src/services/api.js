@@ -115,6 +115,18 @@ class ApiService {
         return await this.request('/users/current-user');
     }
 
+    async clerkLogin(clerkUserData) {
+        const response = await this.request('/users/clerk-login', {
+            method: 'POST',
+            body: JSON.stringify(clerkUserData),
+        });
+        if (response.data?.accessToken) {
+            this.setToken(response.data.accessToken);
+        }
+        return response;
+    }
+
+
     // Question APIs
     async getAllCompanies() {
         return await this.request('/questions/companies');
@@ -180,6 +192,15 @@ class ApiService {
         }
 
         return await this.request(`/status/random?${params.toString()}`);
+    }
+
+    async fetchQuestionDescription({ questionId, difficulty, targetCompany }) {
+        const params = new URLSearchParams();
+        if (questionId) params.append('questionId', questionId);
+        if (difficulty) params.append('difficulty', difficulty);
+        if (targetCompany) params.append('targetCompany', targetCompany);
+
+        return await this.request(`/questions/description?${params.toString()}`);
     }
 }
 
