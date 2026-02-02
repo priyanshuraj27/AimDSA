@@ -447,6 +447,66 @@ const resendActivationCode = asyncHandler(async (req, res) => {
     }
 });
 
+const clerkLogin = asyncHandler(async (req, res) => {
+    const { clerkUserId, email, username, fullName, imageUrl } = req.body;
+
+    if (!clerkUserId || !email) {
+        throw new ApiError(400, "Clerk user data is required");
+    }
+
+    // Try to find existing user by email
+    let user = await User.findOne({ email: email.toLowerCase().trim() });
+
+    if (!user) {
+        // Create new user for Clerk authentication
+        // Generate a random password since Clerk handles auth
+        const randomPassword = Math.random().toString(36).slice(-12) + Math.random().toString(36).slice(-12);
+        
+        // Generate unique username if not provided
+        let finalUsername = username || email.split('@')[0];
+        finalUsername = finalUsername.toLowerCase().trim();
+        
+        // Check if username already exists, if so append random suffix
+        const existingUsername = await User.findOne({ username: finalUsername });
+        if (existingUsername) {
+            finalUsername = `${finalUsername}${Math.floor(Math.random() * 10000)}`;
+        }
+
+        user = await User.create({
+            username: finalUsername,
+            email: email.toLowerCase().trim(),
+            fullName: fullName || email.split('@')[0],
+            password: randomPassword,
+            isVerified: true // Clerk already verified the email
+        });
+    }
+
+    // Generate tokens
+    const {accessToken, refreshToken} = await generateAccessAndRefreshTokens(user._id);
+    const loggedInUser = await User.findById(user._id).select("-password -refreshToken");
+
+    // Add imageUrl to response if provided
+    const userData = {
+        ...loggedInUser.toObject(),
+        imageUrl: imageUrl || null
+    };
+
+    const options = {
+        httpOnly: true,
+        secure: true
+    };
+
+    return res
+        .status(200)
+        .cookie("accessToken", accessToken, options)
+        .cookie("refreshToken", refreshToken, options)
+        .json(new ApiResponse(200, "Clerk user logged in successfully", {
+            user: userData,
+            accessToken,
+            refreshToken
+        }));
+});
+
 export {
   registerUser,
   loginUser,
@@ -457,5 +517,6 @@ export {
   updateAccountDetails,
   sendVerificationEmail,
   verifyEmailAndCreateUser,
-  resendActivationCode
+  resendActivationCode,
+  clerkLogin
 };

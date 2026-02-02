@@ -22,6 +22,10 @@ const questionStatusSchema = new Schema({
         type: Boolean,
         default: false
     },
+    interviewStatus: {
+        type: Boolean,
+        default: false
+    },
     completedAt: {
         type: Date
     },

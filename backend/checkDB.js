@@ -8,6 +8,7 @@ const questionSchema = new mongoose.Schema({
     title: String,
     url: String,
     difficulty: String,
+    topic: [String],
     companies: [{
         name: String,
         frequency: String,
@@ -31,6 +32,7 @@ async function checkDatabase() {
             console.log('\nSample questions:');
             sampleQuestions.forEach((q, i) => {
                 console.log(`\n${i + 1}. Question ${q.questionId}: ${q.title}`);
+                console.log(`   Topic: ${q.topic?.join(', ') || 'None'}`);
                 console.log(`   Companies: ${q.companies?.map(c => c.name).join(', ') || 'None'}`);
             });
             

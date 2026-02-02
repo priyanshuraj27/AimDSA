@@ -20,6 +20,11 @@ const questionSchema = new Schema({
         enum: ['Easy', 'Medium', 'Hard'],
         required: true
     },
+    topic: {
+        type: [String],
+        default: [],
+        trim: true
+    },
     companies: {
         type: [{
             name: {
@@ -49,6 +54,41 @@ const questionSchema = new Schema({
             },
             message: 'At least one company must be specified'
         }
+    },
+    description: {
+        type: String,
+        default: ""
+    },
+    problemStatement: {
+        type: String,
+        default: ""
+    },
+    defaultCode: {
+        type: {
+            python: String,
+            cpp: String,
+            java: String
+        },
+        default: {}
+    },
+    constraints: {
+        type: String, // Storing as markdown string for now, could be array
+        default: ""
+    },
+    examples: {
+        type: [{
+            inputText: String,
+            outputText: String,
+            explanation: String
+        }],
+        default: []
+    },
+    testCases: {
+        type: [{
+            input: String,
+            expectedOutput: String
+        }],
+        default: []
     }
 }, { timestamps: true });
 

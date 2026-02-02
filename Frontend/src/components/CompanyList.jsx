@@ -138,7 +138,10 @@ const CompanyList = () => {
                 </div>
               </div>
             </div>
-          </div>
+            </div>
+            
+
+
         </div>
         
         <footer className="flex items-center gap-8 text-[11px] uppercase tracking-widest text-slate-600 font-medium">
@@ -152,6 +155,15 @@ const CompanyList = () => {
       {/* RIGHT MAIN (Scrollable) */}
       <main className="w-full lg:w-1/2 h-screen overflow-y-auto no-scrollbar bg-[#0f0f0f] relative">
         
+        {/* Desktop TargetTrack Button (Absolute Top-Left of Main) */}
+        <Link 
+             to="/target-track" 
+             className="hidden lg:flex absolute top-8 left-8 z-50 items-center gap-2 text-xs font-bold uppercase tracking-widest text-white hover:text-[#fbbf24] transition-colors"
+           >
+             <span className="material-symbols-outlined text-lg">ads_click</span>
+             TargetTrack
+        </Link>
+        
         {/* Desktop Profile Button (Absolute Top-Right) */}
         <div className="hidden lg:flex absolute top-8 right-8 z-50 items-center gap-4">
            <div className="flex flex-col items-end">
@@ -163,8 +175,12 @@ const CompanyList = () => {
                 Sign Out
               </button>
            </div>
-           <div className="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-sm font-bold text-white shadow-lg">
-              {user?.username?.[0]?.toUpperCase() || 'U'}
+           <div className="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-sm font-bold text-white shadow-lg overflow-hidden">
+              {user?.imageUrl ? (
+                <img src={user.imageUrl} alt={user.username || 'User'} className="w-full h-full object-cover" />
+              ) : (
+                user?.username?.[0]?.toUpperCase() || 'U'
+              )}
            </div>
         </div>
 
@@ -178,9 +194,13 @@ const CompanyList = () => {
           <div className="relative">
             <button 
               onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className={`w-10 h-10 rounded-full bg-slate-800 border flex items-center justify-center text-xs font-bold text-white transition-all ${showProfileMenu ? 'border-[#fbbf24] shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/10'}`}
+              className={`w-10 h-10 rounded-full bg-slate-800 border flex items-center justify-center text-xs font-bold text-white transition-all overflow-hidden ${showProfileMenu ? 'border-[#fbbf24] shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/10'}`}
             >
-              {user?.username?.[0]?.toUpperCase() || 'U'}
+              {user?.imageUrl ? (
+                <img src={user.imageUrl} alt={user.username || 'User'} className="w-full h-full object-cover" />
+              ) : (
+                user?.username?.[0]?.toUpperCase() || 'U'
+              )}
             </button>
 
             {/* Mobile Dropdown */}
@@ -208,12 +228,14 @@ const CompanyList = () => {
           </div>
         </header>
 
-        <div className="px-8 md:px-16 py-12 md:py-24">
+        <div className="px-8 md:px-16 py-12 md:py-24 min-h-screen flex flex-col">
           <div className="mb-12">
             <div className="lg:hidden mb-8">
               <h1 className="text-3xl font-bold text-white mb-4">Master Your Strategy</h1>
               <p className="text-slate-500">Select an industry leader to begin your preparation.</p>
             </div>
+
+
             
             <div className="flex flex-col gap-8">
               {/* Search */}
@@ -245,6 +267,7 @@ const CompanyList = () => {
                   >
                     A-Z
                   </button>
+                  <div className="w-[1px] h-3 bg-white/20 mx-2 hidden"></div>
                 </div>
               </div>
             </div>
@@ -296,7 +319,7 @@ const CompanyList = () => {
             </div>
           </div>
 
-          <footer className="mt-24 pb-8 flex items-center justify-end gap-8 text-[10px] uppercase tracking-widest text-slate-600 font-medium border-t border-white/5 pt-8">
+          <footer className="mt-auto pb-8 flex items-center justify-end gap-8 text-[10px] uppercase tracking-widest text-slate-600 font-medium border-t border-white/5 pt-8">
             <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
             <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
             <Link to="/help" className="hover:text-white transition-colors">Help</Link>

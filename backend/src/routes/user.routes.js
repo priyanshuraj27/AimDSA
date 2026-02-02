@@ -9,7 +9,8 @@ import {
   updateAccountDetails,
   sendVerificationEmail,
   verifyEmailAndCreateUser,
-  resendActivationCode
+  resendActivationCode,
+  clerkLogin
 } from "../controllers/user.controllers.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -25,6 +26,7 @@ userRouter.route("/send-otp").post(sendVerificationEmail); // For generic OTP se
 // Post to /verify-otp with token creates the user.
 userRouter.route("/verify-otp").post( verifyEmailAndCreateUser);
 userRouter.route("/resend-activation").post(resendActivationCode);
+userRouter.route("/clerk-login").post(clerkLogin);
 
 // Secured routes - User needs to be logged in
 userRouter.route("/logout").post(verifyJWT, logoutUser);

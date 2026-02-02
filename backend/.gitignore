@@ -138,3 +138,9 @@ dist
 
 # SvelteKit build / generate output
 .svelte-kit
+
+# Data files
+*.csv
+
+# Scripts
+backfillTopics.js

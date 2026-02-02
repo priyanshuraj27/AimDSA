@@ -9,10 +9,12 @@ import {
     getTrendingCompanies,
     bulkCreateQuestions
 } from "../controllers/question.controllers.js";
+import { getQuestionDescription } from "../controllers/questionDescription.controller.js";
 
 const router = Router();
 
 // Public routes
+router.route("/description").get(getQuestionDescription); // Add this BEFORE :questionId to avoid conflict if :questionId is generic, otherwise order matters
 router.route("/companies").get(getAllCompanies);
 router.route("/companies/trending").get(getTrendingCompanies);
 router.route("/company/:company").get(getQuestionsByCompany);

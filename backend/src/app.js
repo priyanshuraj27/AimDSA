@@ -4,7 +4,7 @@ import cors from 'cors';
 const app = express();
 
 app.use(cors({
-    origin : process.env.CORS_ORIGIN || '*',
+    origin : '*',
     credentials : true
 }))
 
@@ -26,11 +26,13 @@ app.get('/health', (req, res) => {
 import userRouter from './routes/user.routes.js';
 import questionRouter from './routes/question.routes.js';
 import questionStatusRouter from './routes/questionStatus.routes.js';
+import questionPickerRouter from './routes/questionPicker.routes.js';
 
 // Routes declaration
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/questions", questionRouter);
 app.use("/api/v1/status", questionStatusRouter);
+app.use("/api/v1/picker", questionPickerRouter);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
