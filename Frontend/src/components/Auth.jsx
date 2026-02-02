@@ -19,7 +19,6 @@ const Auth = () => {
     try {
       await authObj.authenticateWithRedirect({
         strategy,
-        redirectUrl: '/sso-callback',
         redirectUrlComplete: '/',
       });
     } catch (err) {
