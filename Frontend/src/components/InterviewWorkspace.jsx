@@ -293,22 +293,20 @@ const InterviewWorkspace = () => {
       />
       
       {/* Workspace Header */}
-      <header className="h-14 border-b border-zinc-800 bg-zinc-950/50 flex items-center justify-between px-4 z-20 backdrop-blur-sm">
-        <div className="flex items-center gap-4">
+      <header className="h-14 border-b border-zinc-800 bg-zinc-950/50 flex items-center justify-between pl-4 pr-0 z-20 backdrop-blur-sm">
+        <div className="flex items-center gap-4 flex-1">
           <div className="flex items-center gap-2">
             <span className="material-icons-outlined text-[#FBBF24]">terminal</span>
             <span className="font-bold text-sm tracking-tight text-slate-100">INTERVIEW_WORKSPACE</span>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsExitModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md hover:bg-zinc-800 text-slate-500 hover:text-slate-200 transition-all group"
-          >
-            <span className="text-xs font-semibold group-hover:text-slate-200 transition-colors">Exit</span>
-            <span className="material-icons-outlined text-sm">logout</span>
-          </button>
-        </div>
+        <button 
+          onClick={() => setIsExitModalOpen(true)}
+          className="flex items-center justify-center w-14 h-full hover:bg-zinc-800 text-slate-500 hover:text-slate-200 transition-all"
+          title="Exit Interview"
+        >
+          <span className="material-icons-outlined text-lg">logout</span>
+        </button>
       </header>
 
       <main className="flex-grow flex overflow-hidden">
@@ -496,11 +494,19 @@ const InterviewWorkspace = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                           <button className="p-1.5 hover:bg-zinc-800 rounded text-slate-400 transition-colors" title="Reset Code">
+                           <button 
+                             onClick={() => {
+                               // Reset code to default for current language
+                               if (question && question.defaultCode && question.defaultCode[language]) {
+                                 setCode(question.defaultCode[language]);
+                               } else {
+                                 setCode(defaultCodes[language]);
+                               }
+                             }}
+                             className="p-1.5 hover:bg-zinc-800 rounded text-slate-400 hover:text-[#FBBF24] transition-colors" 
+                             title="Reset Code"
+                           >
                              <span className="material-icons-outlined text-sm">restart_alt</span>
-                           </button>
-                           <button className="p-1.5 hover:bg-zinc-800 rounded text-slate-400 transition-colors" title="Formatting">
-                             <span className="material-icons-outlined text-sm">format_align_left</span>
                            </button>
                         </div>
                       </div>
@@ -554,23 +560,12 @@ const InterviewWorkspace = () => {
                       </div>
                     </Panel>
                  </PanelGroup>
-              </div>
+               </div>
 
-              {/* Console Toolbar - Always Visible at the bottom of the editor area */}
-              <div 
-                className="h-10 flex items-center justify-between px-4 cursor-pointer hover:bg-zinc-800/50 transition-colors bg-zinc-900/50 border-t border-zinc-800 flex-none" 
-                onClick={toggleConsole}
-              >
-                 <div className="flex items-center gap-2">
-                   <span className="material-icons-outlined text-sm text-slate-500 group-hover:text-[#FBBF24]">
-                     {isConsoleOpen ? 'keyboard_arrow_down' : 'keyboard_arrow_up'}
-                   </span>
-                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Console</span>
-                 </div>
-                 <div className="flex gap-4" onClick={(e) => e.stopPropagation()}>
-                   <button className="text-xs font-bold text-slate-500 hover:text-slate-300 transition-colors">Testcase</button>
-                   <button className="text-xs font-bold text-slate-500 hover:text-slate-300 transition-colors">Run Code</button>
-                 </div>
+              {/* Action Toolbar */}
+              <div className="h-10 flex items-center justify-end px-4 bg-zinc-900/50 border-t border-zinc-800 flex-none gap-4">
+                <button className="text-xs font-bold text-slate-500 hover:text-slate-300 transition-colors">Testcase</button>
+                <button className="text-xs font-bold text-slate-500 hover:text-slate-300 transition-colors">Run Code</button>
               </div>
             </div>
           </Panel>

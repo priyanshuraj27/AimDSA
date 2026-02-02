@@ -507,6 +507,140 @@ const clerkLogin = asyncHandler(async (req, res) => {
         }));
 });
 
+const forgotPassword = asyncHandler(async (req, res) => {
+    const { email } = req.body;
+
+    if (!email) {
+        throw new ApiError(400, "Email is required");
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+
+    if (!user) {
+        // Don't reveal if user exists or not for security
+        return res.status(200).json(new ApiResponse(200, "If an account exists with this email, a password reset link has been sent"));
+    }
+
+    // Generate reset token (6-digit code)
+    const resetToken = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    // Hash the token before saving
+    const crypto = await import('crypto');
+    const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+    
+    // Save hashed token and expiry (15 minutes)
+    user.resetPasswordToken = hashedToken;
+    user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
+    await user.save({ validateBeforeSave: false });
+
+    // Send email with reset code
+    try {
+        const { data, error } = await resend.emails.send({
+            from: 'AimDSA <noreply@aimdsa.me>',
+            to: [email],
+            subject: 'Password Reset Code - AimDSA',
+            html: getPasswordResetEmailTemplate(resetToken, user.fullName),
+        });
+
+        if (error) {
+            console.error('Resend email error:', error);
+            // Clear the reset token if email fails
+            user.resetPasswordToken = undefined;
+            user.resetPasswordExpires = undefined;
+            await user.save({ validateBeforeSave: false });
+            throw new ApiError(500, "Failed to send password reset email");
+        }
+
+        return res.status(200).json(new ApiResponse(200, "Password reset code sent to your email"));
+    } catch (error) {
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpires = undefined;
+        await user.save({ validateBeforeSave: false });
+        throw new ApiError(500, "Failed to send password reset email");
+    }
+});
+
+const resetPassword = asyncHandler(async (req, res) => {
+    const { email, resetToken, newPassword } = req.body;
+
+    if (!email || !resetToken || !newPassword) {
+        throw new ApiError(400, "Email, reset code, and new password are required");
+    }
+
+    if (newPassword.length < 6) {
+        throw new ApiError(400, "Password must be at least 6 characters long");
+    }
+
+    // Hash the provided token to compare
+    const crypto = await import('crypto');
+    const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+
+    const user = await User.findOne({
+        email: email.toLowerCase(),
+        resetPasswordToken: hashedToken,
+        resetPasswordExpires: { $gt: Date.now() }
+    });
+
+    if (!user) {
+        throw new ApiError(400, "Invalid or expired reset code");
+    }
+
+    // Update password
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    return res.status(200).json(new ApiResponse(200, "Password reset successful. You can now login with your new password"));
+});
+
+const getPasswordResetEmailTemplate = (resetCode, fullName) => {
+    return `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <style>
+                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #1a1a1a; margin: 0; padding: 0; background-color: #f9f9f9; }
+                .container { max-width: 600px; margin: 40px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #eaeaea; }
+                .header { background: #000000; padding: 30px; text-align: center; }
+                .header h1 { color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 2px; }
+                .content { padding: 40px; text-align: center; }
+                .code-card { background: #f4f4f4; border-radius: 8px; padding: 20px; margin: 30px 0; border: 1px dashed #cccccc; }
+                .reset-code { font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #000000; margin: 10px 0; }
+                .expiry { color: #666666; font-size: 14px; margin-top: 10px; }
+                .footer { padding: 30px; text-align: center; font-size: 13px; color: #888888; background: #fafafa; border-top: 1px solid #eaeaea; }
+                .security-note { font-size: 12px; color: #999999; margin-top: 20px; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>⌘ AIMDSA</h1>
+                </div>
+                <div class="content">
+                    <h2 style="color: #1a1a1a; margin-bottom: 10px;">Password Reset Request</h2>
+                    <p style="color: #555555; margin-bottom: 30px;">Hi ${fullName || 'there'},</p>
+                    <p style="color: #555555;">We received a request to reset your password. Use the code below to reset your password:</p>
+                    <div class="code-card">
+                        <div class="reset-code">${resetCode}</div>
+                        <div class="expiry">⏱ This code expires in 15 minutes</div>
+                    </div>
+                    <p style="color: #555555; font-size: 14px;">If you didn't request a password reset, please ignore this email or contact support if you have concerns.</p>
+                    <div class="security-note">
+                        <p>For your security, never share this code with anyone. AimDSA will never ask you for this code.</p>
+                    </div>
+                </div>
+                <div class="footer">
+                    <p style="margin: 0;">© ${new Date().getFullYear()} AimDSA. All rights reserved.</p>
+                    <p style="margin: 10px 0 0 0;">Prepare. Practice. Succeed.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+    `;
+};
+
 export {
   registerUser,
   loginUser,
@@ -518,5 +652,7 @@ export {
   sendVerificationEmail,
   verifyEmailAndCreateUser,
   resendActivationCode,
-  clerkLogin
+  clerkLogin,
+  forgotPassword,
+  resetPassword
 };

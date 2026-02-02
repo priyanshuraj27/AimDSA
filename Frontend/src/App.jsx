@@ -15,6 +15,8 @@ import StartInterview from './components/StartInterview';
 import InterviewWorkspace from './components/InterviewWorkspace';
 import InterviewFeedback from './components/InterviewFeedback';
 import NotFound from './components/NotFound';
+import ForgotPassword from './components/ForgotPassword';
+import ResetPassword from './components/ResetPassword';
 import './App.css';
 
 function App() {
@@ -31,6 +33,8 @@ function App() {
             <Route path="/help" element={<Help />} />
             <Route path="/target-track" element={<TargetTrack />} />
             <Route path="/coming-soon" element={<ComingSoon />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             
             {/* Protected Routes */}
             <Route path="/" element={

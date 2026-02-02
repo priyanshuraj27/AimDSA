@@ -10,7 +10,9 @@ import {
   sendVerificationEmail,
   verifyEmailAndCreateUser,
   resendActivationCode,
-  clerkLogin
+  clerkLogin,
+  forgotPassword,
+  resetPassword
 } from "../controllers/user.controllers.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -27,6 +29,8 @@ userRouter.route("/send-otp").post(sendVerificationEmail); // For generic OTP se
 userRouter.route("/verify-otp").post( verifyEmailAndCreateUser);
 userRouter.route("/resend-activation").post(resendActivationCode);
 userRouter.route("/clerk-login").post(clerkLogin);
+userRouter.route("/forgot-password").post(forgotPassword);
+userRouter.route("/reset-password").post(resetPassword);
 
 // Secured routes - User needs to be logged in
 userRouter.route("/logout").post(verifyJWT, logoutUser);

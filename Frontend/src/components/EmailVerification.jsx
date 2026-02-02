@@ -124,7 +124,7 @@ const EmailVerification = () => {
                                 value={otp}
                                 onChange={(e) => setOtp(e.target.value)}
                                 maxLength={6}
-                                className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 tracking-[0.5em] text-center text-lg font-mono focus:ring-1 focus:ring-white focus:border-white transition-all rounded-none outline-none"
+                                className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 tracking-[0.5em] text-center text-lg font-mono focus:ring-1 focus:ring-[#FBBF24] focus:border-[#FBBF24] transition-all rounded-none outline-none"
                                 placeholder="••••••"
                                 required
                                 autoFocus
@@ -141,15 +141,19 @@ const EmailVerification = () => {
                             </button>
                         </div>
                         
-                        <div className="flex justify-between items-center text-[10px] uppercase tracking-widest pt-2">
-                            <span className="text-slate-600">Didn't receive code?</span>
+                        <div className="pt-4">
+                            {timer > 0 && (
+                                <p className="text-center text-slate-600 text-[10px] uppercase tracking-widest mb-3">
+                                    Resend available in {timer}s
+                                </p>
+                            )}
                             <button 
                                 type="button"
                                 onClick={handleResendOtp}
                                 disabled={timer > 0 || loading}
-                                className={`font-bold transition-colors ${timer > 0 ? 'text-slate-700 cursor-not-allowed' : 'text-white hover:text-slate-300'}`}
+                                className="w-full bg-white text-black py-4 text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-slate-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {timer > 0 ? `Resend in ${timer}s` : 'Resend Code'}
+                                {loading ? 'Sending...' : 'Resend Code'}
                             </button>
                         </div>
                     </form>
