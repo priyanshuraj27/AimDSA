@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useSignIn, useSignUp } from '@clerk/clerk-react';
+import Loading from './Loading';
 
 const Auth = () => {
   const location = useLocation();
@@ -57,6 +58,11 @@ const Auth = () => {
       navigate('/', { replace: true });
     }
   }, [user, authLoading, navigate]);
+
+  // Show loading screen while authenticating
+  if (authLoading) {
+    return <Loading fullScreen message="Authenticating..." />;
+  }
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();

@@ -72,15 +72,26 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
+      // Clear both sessions in parallel
+      const promises = [];
+      
       if (clerkUser) {
-        await signOut();
+        promises.push(signOut().catch(err => console.error('Clerk signout error:', err)));
       }
-      await api.logout();
+      
+      promises.push(api.logout().catch(err => console.error('Backend logout error:', err)));
+      
+      // Wait for both to complete
+      await Promise.allSettled(promises);
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
+      // Always clear local state
       setLocalUser(null);
       localStorage.removeItem('accessToken');
+      
+      // Force reload to clear any remaining state
+      window.location.href = '/login';
     }
   };
 
