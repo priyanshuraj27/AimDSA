@@ -12,9 +12,10 @@ const Auth = () => {
   const isLogin = location.pathname === '/login';
 
   const handleSocialLogin = async (strategy) => {
-    // Always use signIn - it will create account if it doesn't exist
-    // This makes both login and signup flows identical and faster
-    if (!isSignInLoaded) return;
+    const isLoaded = isLogin ? isSignInLoaded : isSignUpLoaded;
+    const authObj = isLogin ? signIn : signUp;
+    
+    if (!isLoaded) return;
     
     try {
       setLoading(true); // Show loading state
@@ -25,7 +26,7 @@ const Auth = () => {
         ? `${window.location.origin}/`
         : 'https://www.aimdsa.me/';
       
-      await signIn.authenticateWithRedirect({
+      await authObj.authenticateWithRedirect({
         strategy,
         redirectUrl,
       });
