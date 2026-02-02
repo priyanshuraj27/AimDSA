@@ -156,13 +156,13 @@ const CompanyList = () => {
       <main className="w-full lg:w-1/2 h-screen overflow-y-auto no-scrollbar bg-[#0f0f0f] relative">
         
         {/* Desktop TargetTrack Button (Absolute Top-Left of Main) */}
-        <Link 
-             to="/target-track" 
-             className="hidden lg:flex absolute top-8 left-8 z-50 items-center gap-2 text-xs font-bold uppercase tracking-widest text-white hover:text-[#fbbf24] transition-colors"
+        <button 
+             onClick={() => alert('Coming Soon! TargetTrack feature will be available soon.')}
+             className="hidden lg:flex absolute top-8 left-8 z-50 items-center gap-2 text-xs font-bold uppercase tracking-widest text-white hover:text-[#fbbf24] transition-colors cursor-pointer"
            >
              <span className="material-symbols-outlined text-lg">ads_click</span>
              TargetTrack
-        </Link>
+        </button>
         
         {/* Desktop Profile Button (Absolute Top-Right) */}
         <div className="hidden lg:flex absolute top-8 right-8 z-50 items-center gap-4">
