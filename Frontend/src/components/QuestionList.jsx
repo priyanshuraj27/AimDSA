@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import Loading from './Loading';
 
 const formatCompanyName = (slug) => {
   return slug
@@ -239,7 +240,7 @@ const QuestionList = () => {
 
           {/* List Items */}
           {loading ? (
-             <div className="text-center py-20 text-slate-500">Loading questions...</div>
+             <Loading message="Loading questions..." />
           ) : questions.length === 0 ? (
              <div className="text-center py-20 text-slate-500">No questions found matching criteria.</div>
           ) : (

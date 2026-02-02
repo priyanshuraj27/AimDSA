@@ -10,6 +10,7 @@ import Privacy from './components/Privacy';
 import Terms from './components/Terms';
 import Help from './components/Help';
 import TargetTrack from './components/TargetTrack';
+import ComingSoon from './components/ComingSoon';
 import StartInterview from './components/StartInterview';
 import InterviewWorkspace from './components/InterviewWorkspace';
 import InterviewFeedback from './components/InterviewFeedback';
@@ -28,6 +29,7 @@ function App() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/help" element={<Help />} />
             <Route path="/target-track" element={<TargetTrack />} />
+            <Route path="/coming-soon" element={<ComingSoon />} />
             
             {/* Protected Routes */}
             <Route path="/" element={
