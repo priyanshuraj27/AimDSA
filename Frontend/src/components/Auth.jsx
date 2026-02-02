@@ -17,9 +17,14 @@ const Auth = () => {
     if (!isLoaded) return;
     
     try {
+      // Use production domain with www to match Clerk's OAuth callback
+      const redirectUrl = window.location.hostname === 'localhost' 
+        ? `${window.location.origin}/`
+        : 'https://www.aimdsa.me/';
+      
       await authObj.authenticateWithRedirect({
         strategy,
-        redirectUrl: `${window.location.origin}/`,
+        redirectUrl,
       });
     } catch (err) {
       console.error("Clerk OAuth Error:", err);

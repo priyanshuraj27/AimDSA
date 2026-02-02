@@ -12,12 +12,15 @@ if (!PUBLISHABLE_KEY) {
   throw new Error('Add your Clerk Publishable Key to the .env file')
 }
 
+const isProduction = window.location.hostname !== 'localhost';
+const fallbackUrl = isProduction ? 'https://www.aimdsa.me/' : '/';
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ClerkProvider 
       publishableKey={PUBLISHABLE_KEY}
-      signInFallbackRedirectUrl="/"
-      signUpFallbackRedirectUrl="/"
+      signInFallbackRedirectUrl={fallbackUrl}
+      signUpFallbackRedirectUrl={fallbackUrl}
     >
       <App />
     </ClerkProvider>
