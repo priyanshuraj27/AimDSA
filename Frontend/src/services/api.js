@@ -202,6 +202,20 @@ class ApiService {
 
         return await this.request(`/questions/description?${params.toString()}`);
     }
+
+    async forgotPassword({ email }) {
+        return await this.request('/users/forgot-password', {
+            method: 'POST',
+            body: JSON.stringify({ email })
+        });
+    }
+
+    async resetPassword({ email, resetToken, newPassword }) {
+        return await this.request('/users/reset-password', {
+            method: 'POST',
+            body: JSON.stringify({ email, resetToken, newPassword })
+        });
+    }
 }
 
 export default new ApiService();

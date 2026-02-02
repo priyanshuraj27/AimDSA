@@ -14,6 +14,9 @@ import ComingSoon from './components/ComingSoon';
 import StartInterview from './components/StartInterview';
 import InterviewWorkspace from './components/InterviewWorkspace';
 import InterviewFeedback from './components/InterviewFeedback';
+import NotFound from './components/NotFound';
+import ForgotPassword from './components/ForgotPassword';
+import ResetPassword from './components/ResetPassword';
 import './App.css';
 
 function App() {
@@ -30,6 +33,8 @@ function App() {
             <Route path="/help" element={<Help />} />
             <Route path="/target-track" element={<TargetTrack />} />
             <Route path="/coming-soon" element={<ComingSoon />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             
             {/* Protected Routes */}
             <Route path="/" element={
@@ -38,7 +43,7 @@ function App() {
               </ProtectedRoute>
             } />
             
-            <Route path="/:companyName" element={
+            <Route path="/company/:companyName" element={
               <ProtectedRoute>
                 <QuestionList />
               </ProtectedRoute>
@@ -60,8 +65,8 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* 404 - Not Found */}
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </DataProvider>
       </AuthProvider>

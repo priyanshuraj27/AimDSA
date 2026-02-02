@@ -177,7 +177,7 @@ const Auth = () => {
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleChange}
-                  className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 focus:ring-1 focus:ring-white focus:border-white transition-all rounded-none outline-none text-sm"
+                  className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 focus:ring-1 focus:ring-[#FBBF24] focus:border-[#FBBF24] transition-all rounded-none outline-none text-sm"
                   placeholder="John Doe"
                   required={!isLogin}
                 />
@@ -193,7 +193,7 @@ const Auth = () => {
                 name="username"
                 value={formData.username}
                 onChange={handleChange}
-                className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 focus:ring-1 focus:ring-white focus:border-white transition-all rounded-none outline-none text-sm"
+                className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 focus:ring-1 focus:ring-[#FBBF24] focus:border-[#FBBF24] transition-all rounded-none outline-none text-sm"
                 placeholder={isLogin ? 'Enter your username' : 'Choose a unique username'}
                 required
               />
@@ -207,7 +207,7 @@ const Auth = () => {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 focus:ring-1 focus:ring-white focus:border-white transition-all rounded-none outline-none text-sm"
+                  className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 focus:ring-1 focus:ring-[#FBBF24] focus:border-[#FBBF24] transition-all rounded-none outline-none text-sm"
                   placeholder="name@company.com"
                   required={!isLogin}
                 />
@@ -218,7 +218,7 @@ const Auth = () => {
               <div className="flex justify-between items-center mb-2">
                 <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500">Password</label>
                 {isLogin && (
-                  <a href="#" className="text-[10px] uppercase tracking-widest text-slate-600 hover:text-white transition-colors">Forgot Password?</a>
+                  <Link to="/forgot-password" className="text-[10px] uppercase tracking-widest text-slate-600 hover:text-white transition-colors">Forgot Password?</Link>
                 )}
               </div>
               <input
@@ -226,7 +226,7 @@ const Auth = () => {
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
-                className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 focus:ring-1 focus:ring-white focus:border-white transition-all rounded-none outline-none text-sm"
+                className="w-full bg-[#0a0a0a] border border-white/10 px-4 py-3 text-white placeholder-slate-700 focus:ring-1 focus:ring-[#FBBF24] focus:border-[#FBBF24] transition-all rounded-none outline-none text-sm"
                 placeholder="••••••••"
                 required
               />

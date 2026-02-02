@@ -292,7 +292,7 @@ const CompanyList = () => {
                   
                   
                   <Link 
-                    to={`/${company.slug}`}
+                    to={`/company/${company.slug}`}
                     className="text-[11px] font-bold uppercase tracking-widest text-slate-400 border border-white/10 px-5 py-2 hover:bg-white hover:text-black hover:border-white transition-all"
                   >
                     Practice
