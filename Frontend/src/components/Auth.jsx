@@ -19,8 +19,7 @@ const Auth = () => {
     try {
       await authObj.authenticateWithRedirect({
         strategy,
-        redirectUrl: `${window.location.origin}/sso-callback`,
-        redirectUrlComplete: '/',
+        redirectUrl: `${window.location.origin}/`,
       });
     } catch (err) {
       console.error("Clerk OAuth Error:", err);
