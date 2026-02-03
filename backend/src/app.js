@@ -3,9 +3,17 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 const app = express();
 
+const allowedOrigins = [
+  "https://aimdsa.me",
+  "https://www.aimdsa.me",
+  "https://api.aimdsa.me",
+  "http://localhost:5173",
+  "http://localhost:3000",
+];
+
 app.use(cors({
-    origin : '*',
-    credentials : true
+    origin: allowedOrigins,
+    credentials: true
 }))
 
  app.use(express.json({limit : "50mb"}));
