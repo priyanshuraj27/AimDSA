@@ -54,8 +54,60 @@ const Auth = () => {
   
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [passwordStrength, setPasswordStrength] = useState({
+    score: 0,
+    message: '',
+    color: '',
+    requirements: {
+      minLength: false,
+      hasUpperCase: false,
+      hasLowerCase: false,
+      hasNumber: false,
+      hasSpecialChar: false
+    }
+  });
   
   const { login, register, user, loading: authLoading } = useAuth();
+
+  // Validate password strength
+  const validatePasswordStrength = (password) => {
+    const requirements = {
+      minLength: password.length >= 8,
+      hasUpperCase: /[A-Z]/.test(password),
+      hasLowerCase: /[a-z]/.test(password),
+      hasNumber: /[0-9]/.test(password),
+      hasSpecialChar: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
+    };
+
+    const metRequirements = Object.values(requirements).filter(Boolean).length;
+    let score = 0;
+    let message = '';
+    let color = '';
+
+    if (password.length === 0) {
+      score = 0;
+      message = '';
+      color = '';
+    } else if (metRequirements <= 2) {
+      score = 1;
+      message = 'Weak';
+      color = '#ef4444'; // red
+    } else if (metRequirements === 3) {
+      score = 2;
+      message = 'Fair';
+      color = '#f59e0b'; // orange
+    } else if (metRequirements === 4) {
+      score = 3;
+      message = 'Good';
+      color = '#eab308'; // yellow
+    } else {
+      score = 4;
+      message = 'Strong';
+      color = '#22c55e'; // green
+    }
+
+    setPasswordStrength({ score, message, color, requirements });
+  };
   
   useEffect(() => {
     if (user && !authLoading) {
@@ -84,6 +136,14 @@ const Auth = () => {
           setLoading(false);
           return;
         }
+        
+        // Check password strength
+        if (passwordStrength.score < 3) {
+          setError('Please use a stronger password. Password must meet at least 4 out of 5 requirements.');
+          setLoading(false);
+          return;
+        }
+        
         const response = await register(formData);
         const { activationToken } = response.data;
         navigate('/verify-email', { state: { email: formData.email, activationToken } });
@@ -96,14 +156,21 @@ const Auth = () => {
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+    
+    // Validate password strength on signup
+    if (name === 'password' && !isLogin) {
+      validatePasswordStrength(value);
+    }
   };
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#0a0a0a] text-slate-400 font-sans">
       {/* LEFT SIDEBAR (Fixed - Same as Home) */}
-      <aside className="hidden lg:flex w-1/2 min-h-screen flex-col justify-between p-16 border-r border-white/5 bg-[#0a0a0a]">
-        <div>
+      <aside className="hidden lg:flex w-1/2 h-screen flex-col border-r border-white/5 bg-[#0a0a0a]">
+        {/* Top Content - Scrollable if needed */}
+        <div className="flex-1 overflow-y-auto p-16">
           <div className="flex items-center gap-3 mb-24">
             <div className="w-8 h-8 flex items-center justify-center border border-white/20 rounded">
               <span className="material-symbols-outlined text-white text-lg">terminal</span>
@@ -138,7 +205,8 @@ const Auth = () => {
           </div>
         </div>
         
-        <footer className="flex items-center gap-8 text-[11px] uppercase tracking-widest text-slate-600 font-medium pt-12">
+        {/* Footer - Always at bottom */}
+        <footer className="flex-shrink-0 flex items-center gap-8 text-[11px] uppercase tracking-widest text-slate-600 font-medium px-16 py-8 border-t border-white/5">
           <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
           <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
           <Link to="/help" className="hover:text-white transition-colors">Help</Link>
@@ -234,6 +302,79 @@ const Auth = () => {
                 placeholder="••••••••"
                 required
               />
+              
+              {/* Password Strength Indicator - Only for Signup */}
+              {!isLogin && formData.password && (
+                <div className="mt-3 space-y-2">
+                  {/* Strength Bar */}
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 h-1 bg-white/5 overflow-hidden">
+                      <div 
+                        className="h-full transition-all duration-300"
+                        style={{ 
+                          width: `${(passwordStrength.score / 4) * 100}%`,
+                          backgroundColor: passwordStrength.color 
+                        }}
+                      />
+                    </div>
+                    {passwordStrength.message && (
+                      <span 
+                        className="text-[10px] font-bold uppercase tracking-widest"
+                        style={{ color: passwordStrength.color }}
+                      >
+                        {passwordStrength.message}
+                      </span>
+                    )}
+                  </div>
+                  
+                  {/* Requirements Checklist */}
+                  <div className="space-y-1 pt-1">
+                    <p className="text-[9px] uppercase tracking-widest text-slate-600 mb-2">Password must contain:</p>
+                    <div className="grid grid-cols-1 gap-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`material-symbols-outlined text-xs ${passwordStrength.requirements.minLength ? 'text-green-500' : 'text-slate-700'}`}>
+                          {passwordStrength.requirements.minLength ? 'check_circle' : 'radio_button_unchecked'}
+                        </span>
+                        <span className={`text-[10px] ${passwordStrength.requirements.minLength ? 'text-slate-400' : 'text-slate-600'}`}>
+                          At least 8 characters
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`material-symbols-outlined text-xs ${passwordStrength.requirements.hasUpperCase ? 'text-green-500' : 'text-slate-700'}`}>
+                          {passwordStrength.requirements.hasUpperCase ? 'check_circle' : 'radio_button_unchecked'}
+                        </span>
+                        <span className={`text-[10px] ${passwordStrength.requirements.hasUpperCase ? 'text-slate-400' : 'text-slate-600'}`}>
+                          One uppercase letter (A-Z)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`material-symbols-outlined text-xs ${passwordStrength.requirements.hasLowerCase ? 'text-green-500' : 'text-slate-700'}`}>
+                          {passwordStrength.requirements.hasLowerCase ? 'check_circle' : 'radio_button_unchecked'}
+                        </span>
+                        <span className={`text-[10px] ${passwordStrength.requirements.hasLowerCase ? 'text-slate-400' : 'text-slate-600'}`}>
+                          One lowercase letter (a-z)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`material-symbols-outlined text-xs ${passwordStrength.requirements.hasNumber ? 'text-green-500' : 'text-slate-700'}`}>
+                          {passwordStrength.requirements.hasNumber ? 'check_circle' : 'radio_button_unchecked'}
+                        </span>
+                        <span className={`text-[10px] ${passwordStrength.requirements.hasNumber ? 'text-slate-400' : 'text-slate-600'}`}>
+                          One number (0-9)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`material-symbols-outlined text-xs ${passwordStrength.requirements.hasSpecialChar ? 'text-green-500' : 'text-slate-700'}`}>
+                          {passwordStrength.requirements.hasSpecialChar ? 'check_circle' : 'radio_button_unchecked'}
+                        </span>
+                        <span className={`text-[10px] ${passwordStrength.requirements.hasSpecialChar ? 'text-slate-400' : 'text-slate-600'}`}>
+                          One special character (!@#$%^&*)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="pt-2">
