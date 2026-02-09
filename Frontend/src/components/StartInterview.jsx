@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useInterview } from '../context/InterviewContext';
 import api from '../services/api';
 
 const StartInterview = () => {
   const navigate = useNavigate();
+  const { startInterview } = useInterview();
   const [companies, setCompanies] = useState([]);
   const [selectedCompany, setSelectedCompany] = useState('');
   const [difficulty, setDifficulty] = useState('medium');
@@ -24,6 +26,9 @@ const StartInterview = () => {
   }, []);
 
   const handleStartInterview = async () => {
+    // Start the interview session in context
+    startInterview(selectedCompany, difficulty);
+    
     navigate('/interview', { 
       state: { 
         company: selectedCompany, 

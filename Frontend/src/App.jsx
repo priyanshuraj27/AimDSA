@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
+import { InterviewProvider } from './context/InterviewContext';
 import CompanyList from './components/CompanyList';
 import QuestionList from './components/QuestionList';
 import Auth from './components/Auth';
@@ -24,50 +25,52 @@ function App() {
     <Router>
       <AuthProvider>
         <DataProvider>
-          <Routes>
-            <Route path="/login" element={<Auth />} />
-            <Route path="/signup" element={<Auth />} />
-            <Route path="/verify-email" element={<EmailVerification />} />
-            <Route path="/privacy" element={<Privacy />} />
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/help" element={<Help />} />
-            <Route path="/target-track" element={<TargetTrack />} />
-            <Route path="/coming-soon" element={<ComingSoon />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            
-            {/* Protected Routes */}
-            <Route path="/" element={
-              <ProtectedRoute>
-                <CompanyList />
-              </ProtectedRoute>
-            } />
-            
-            <Route path="/company/:companyName" element={
-              <ProtectedRoute>
-                <QuestionList />
-              </ProtectedRoute>
-            } />
-            
-            <Route path="/start-interview" element={
-              <ProtectedRoute>
-                <StartInterview />
-              </ProtectedRoute>
-            } />
-            
-            <Route path="/interview" element={
-              <InterviewWorkspace />
-            } />
+          <InterviewProvider>
+            <Routes>
+              <Route path="/login" element={<Auth />} />
+              <Route path="/signup" element={<Auth />} />
+              <Route path="/verify-email" element={<EmailVerification />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/help" element={<Help />} />
+              <Route path="/target-track" element={<TargetTrack />} />
+              <Route path="/coming-soon" element={<ComingSoon />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              
+              {/* Protected Routes */}
+              <Route path="/" element={
+                <ProtectedRoute>
+                  <CompanyList />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="/company/:companyName" element={
+                <ProtectedRoute>
+                  <QuestionList />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="/start-interview" element={
+                <ProtectedRoute>
+                  <StartInterview />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="/interview" element={
+                <InterviewWorkspace />
+              } />
 
-            <Route path="/interview/feedback" element={
-              <ProtectedRoute>
-                <InterviewFeedback />
-              </ProtectedRoute>
-            } />
+              <Route path="/interview/feedback" element={
+                <ProtectedRoute>
+                  <InterviewFeedback />
+                </ProtectedRoute>
+              } />
 
-            {/* 404 - Not Found */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+              {/* 404 - Not Found */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </InterviewProvider>
         </DataProvider>
       </AuthProvider>
     </Router>
