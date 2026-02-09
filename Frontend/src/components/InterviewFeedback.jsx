@@ -1,8 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useInterview } from '../context/InterviewContext';
 
 const InterviewFeedback = () => {
   const navigate = useNavigate();
+  const { interviewSession, resetInterview } = useInterview();
+
+  // Redirect if feedback is accessed without completing an interview
+  useEffect(() => {
+    if (!interviewSession.hasCompleted) {
+      navigate('/start-interview', { replace: true });
+    }
+  }, [interviewSession.hasCompleted, navigate]);
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-4 py-12 min-h-screen bg-[#0a0a0a] text-slate-400 font-sans">
@@ -102,7 +111,10 @@ const InterviewFeedback = () => {
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6 border-t border-white/5 pt-12">
              <button 
-                onClick={() => navigate('/start-interview')}
+                onClick={() => {
+                  resetInterview();
+                  navigate('/start-interview');
+                }}
                 className="text-[11px] font-bold uppercase tracking-widest text-[#fbbf24] hover:text-white border border-[#fbbf24]/20 hover:border-[#fbbf24] hover:bg-[#fbbf24]/10 rounded px-8 py-4 transition-all flex items-center gap-3"
               >
                 <span className="material-symbols-outlined text-lg">add</span>
@@ -110,7 +122,10 @@ const InterviewFeedback = () => {
               </button>
 
              <button 
-                onClick={() => navigate('/')}
+                onClick={() => {
+                  resetInterview();
+                  navigate('/');
+                }}
                 className="text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-white transition-colors flex items-center gap-3 px-8 py-4"
               >
                 <span className="material-symbols-outlined text-lg">dashboard</span>

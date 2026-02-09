@@ -5,13 +5,22 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useInterview } from '../context/InterviewContext';
 import ExitConfirmationModal from './ExitConfirmationModal';
 import api from '../services/api';
 
 const InterviewWorkspace = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { interviewSession, endInterview } = useInterview();
   const { company, difficulty } = location.state || {};
+
+  // Redirect if interview session is not active
+  useEffect(() => {
+    if (!interviewSession.isActive) {
+      navigate('/start-interview', { replace: true });
+    }
+  }, [interviewSession.isActive, navigate]);
 
   /* TTS State */
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -277,6 +286,8 @@ const InterviewWorkspace = () => {
 
   const handleExitConfirm = () => {
     setIsExitModalOpen(false);
+    // Mark interview as completed
+    endInterview();
     navigate('/interview/feedback');
   };
 

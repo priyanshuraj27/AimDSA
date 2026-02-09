@@ -105,8 +105,8 @@ const CompanyList = () => {
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#0a0a0a] text-slate-400 font-sans">
       {/* LEFT SIDEBAR (Fixed) */}
-      <aside className="hidden lg:flex w-1/2 min-h-screen flex-col justify-between p-16 border-r border-white/5 bg-[#0a0a0a] sticky top-0">
-        <div>
+      <aside className="hidden lg:flex w-1/2 h-screen flex-col border-r border-white/5 bg-[#0a0a0a]">
+        <div className="flex-1 overflow-y-auto p-16">
           <div className="flex items-center gap-3 mb-24">
             <div className="w-8 h-8 flex items-center justify-center border border-white/20 rounded">
               <span className="material-symbols-outlined text-white text-lg">terminal</span>
@@ -138,13 +138,10 @@ const CompanyList = () => {
                 </div>
               </div>
             </div>
-            </div>
-            
-
-
+          </div>
         </div>
         
-        <footer className="flex items-center gap-8 text-[11px] uppercase tracking-widest text-slate-600 font-medium">
+        <footer className="flex-shrink-0 flex items-center gap-8 text-[11px] uppercase tracking-widest text-slate-600 font-medium px-16 py-8 border-t border-white/5">
           <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
           <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
           <Link to="/help" className="hover:text-white transition-colors">Help</Link>
