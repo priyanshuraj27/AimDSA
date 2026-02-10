@@ -114,7 +114,8 @@ const StartInterview = () => {
       state: { 
         company: selectedCompany, 
         difficulty: difficulty,
-        leetcodeUsername: leetcodeUsername // Use parameter, not state
+        leetcodeUsername: leetcodeUsername, // Use parameter, not state
+        sessionId: Date.now() // Force fresh question fetch
       } 
     });
   };

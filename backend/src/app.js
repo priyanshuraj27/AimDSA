@@ -1,11 +1,16 @@
 import express, { urlencoded } from "express";
 import cookieParser from "cookie-parser";
+import bodyParser from "body-parser";
+import webhookRouter from "./routes/webhooks.routes.js";
+import userRouter from "./routes/user.routes.js";
+import questionRouter from "./routes/question.routes.js";
+import questionStatusRouter from "./routes/questionStatus.routes.js";
+import questionPickerRouter from "./routes/questionPicker.routes.js";
+import targettrackRouter from "./routes/targettrack.routes.js";
+import verificationRouter from "./routes/verification.routes.js";
 
 const app = express();
 
-/* =========================
-   🔥 CORS + OPTIONS (MUST BE FIRST)
-========================= */
 app.use((req, res, next) => {
   const origin = req.headers.origin;
 
@@ -19,7 +24,7 @@ app.use((req, res, next) => {
 
   if (allowedOrigins.includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Vary", "Origin"); // 🔴 VERY IMPORTANT
+    res.setHeader("Vary", "Origin"); 
   }
 
   res.setHeader("Access-Control-Allow-Credentials", "true");
@@ -39,6 +44,15 @@ app.use((req, res, next) => {
 
   next();
 });
+
+/* =========================
+   🔐 Webhook MUST come BEFORE express.json
+========================= */
+app.use(
+  "/api/v1/webhooks",
+  bodyParser.raw({ type: "application/json" }),
+  webhookRouter
+);
 
 /* =========================
    Normal middleware
@@ -62,13 +76,6 @@ app.get("/health", (req, res) => {
 /* =========================
    Routes
 ========================= */
-import userRouter from "./routes/user.routes.js";
-import questionRouter from "./routes/question.routes.js";
-import questionStatusRouter from "./routes/questionStatus.routes.js";
-import questionPickerRouter from "./routes/questionPicker.routes.js";
-import targettrackRouter from "./routes/targettrack.routes.js";
-import verificationRouter from "./routes/verification.routes.js";
-
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/questions", questionRouter);
 app.use("/api/v1/status", questionStatusRouter);

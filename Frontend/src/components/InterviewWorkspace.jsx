@@ -10,7 +10,8 @@ const InterviewWorkspace = () => {
   const location = useLocation();
   const company = location.state?.company || 'All';
   const difficulty = location.state?.difficulty || 'mixed';
-  const sessionLeetCodeUsername = location.state?.leetcodeUsername || null; // Get username from navigation 
+  const sessionLeetCodeUsername = location.state?.leetcodeUsername || null; // Get username from navigation
+  const sessionId = location.state?.sessionId; // Unique ID to force fresh questions 
 
   // Redirect if session invalid
   useEffect(() => {
@@ -72,7 +73,7 @@ const InterviewWorkspace = () => {
     return () => {
         controller.abort();
     };
-  }, [company, difficulty]);
+  }, [company, difficulty, sessionId]); // sessionId forces new fetch on each interview start
 
   // Timer Logic
   useEffect(() => {
