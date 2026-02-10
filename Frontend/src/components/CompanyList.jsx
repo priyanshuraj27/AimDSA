@@ -17,13 +17,13 @@ const getRandomMeta = (name) => {
   const difficulties = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
   const locations = ['San Francisco', 'New York', 'Seattle', 'Remote', 'London', 'Bangalore'];
   const industries = ['Fintech', 'Cloud', 'AI', 'E-commerce', 'Security', 'HealthTech'];
-  
+
   const len = name.length;
-  
+
   const diffIndex = len % difficulties.length;
   const locIndex = len % locations.length;
   const indIndex = (len + 2) % industries.length;
-  
+
   return {
     difficulty: difficulties[diffIndex],
     location: locations[locIndex],
@@ -38,24 +38,24 @@ const CompanyList = () => {
   const [trendingData, setTrendingData] = useState([]); // [{ name, count }]
   const { companies: allCompanySlugs, getCompanies } = useData();
   const { user, logout } = useAuth();
-  
+
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  
+
   useEffect(() => {
     document.title = 'AimDSA | Professional Interview Prep';
     getCompanies();
-    
+
     // Fetch real trending stats
     const fetchTrending = async () => {
-       try {
-         const res = await api.getTrendingCompanies();
-         setTrendingData(res.data);
-       } catch (err) {
-         console.error('Failed to fetch trending:', err);
-       }
+      try {
+        const res = await api.getTrendingCompanies();
+        setTrendingData(res.data);
+      } catch (err) {
+        console.error('Failed to fetch trending:', err);
+      }
     };
     fetchTrending();
-    
+
     // Close menu on resize to desktop
     const handleResize = () => {
       if (window.innerWidth >= 1024) setShowProfileMenu(false);
@@ -82,7 +82,7 @@ const CompanyList = () => {
       const meta = getRandomMeta(name);
       // Use real count if available, else 0
       const count = countMap.get(slug.toLowerCase().trim()) || 0;
-      
+
       return { slug, name, count, ...meta };
     });
 
@@ -113,7 +113,7 @@ const CompanyList = () => {
             </div>
             <span className="font-bold text-lg tracking-widest text-white uppercase">AimDSA</span>
           </div>
-          
+
           <div className="max-w-md">
             <h1 className="text-5xl font-light text-white leading-tight mb-8">
               Elevate your <span className="font-semibold">interview</span> performance.
@@ -121,7 +121,7 @@ const CompanyList = () => {
             <p className="text-slate-500 text-lg leading-relaxed mb-12">
               Access a curated library of industry-specific technical and behavioral tracks designed for elite candidates.
             </p>
-            
+
             <div className="space-y-6">
               <div className="flex items-start gap-4">
                 <span className="material-symbols-outlined text-white/40 mt-1">verified</span>
@@ -140,7 +140,7 @@ const CompanyList = () => {
             </div>
           </div>
         </div>
-        
+
         <footer className="flex-shrink-0 flex items-center gap-8 text-[11px] uppercase tracking-widest text-slate-600 font-medium px-16 py-8 border-t border-white/5">
           <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
           <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
@@ -151,34 +151,34 @@ const CompanyList = () => {
 
       {/* RIGHT MAIN (Scrollable) */}
       <main className="w-full lg:w-1/2 h-screen overflow-y-auto no-scrollbar bg-[#0f0f0f] relative">
-        
+
         {/* Desktop TargetTrack Button (Absolute Top-Left of Main) */}
-        <Link 
-             to="/coming-soon"
-             className="hidden lg:flex absolute top-8 left-8 z-50 items-center gap-2 text-xs font-bold uppercase tracking-widest text-white hover:text-[#fbbf24] transition-colors cursor-pointer"
-           >
-             <span className="material-symbols-outlined text-lg">ads_click</span>
-             TargetTrack
+        <Link
+          to="/target-track"
+          className="hidden lg:flex absolute top-8 left-8 z-50 items-center gap-2 text-xs font-bold uppercase tracking-widest text-white hover:text-[#fbbf24] transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-lg">ads_click</span>
+          TargetTrack
         </Link>
-        
+
         {/* Desktop Profile Button (Absolute Top-Right) */}
         <div className="hidden lg:flex absolute top-8 right-8 z-50 items-center gap-4">
-           <div className="flex flex-col items-end">
-              <span className="text-xs font-bold text-white uppercase tracking-wider">{user?.username}</span>
-              <button 
-                onClick={logout} 
-                className="text-[10px] text-slate-500 hover:text-[#fbbf24] transition-colors uppercase tracking-widest"
-              >
-                Sign Out
-              </button>
-           </div>
-           <div className="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-sm font-bold text-white shadow-lg overflow-hidden">
-              {user?.imageUrl ? (
-                <img src={user.imageUrl} alt={user.username || 'User'} className="w-full h-full object-cover" />
-              ) : (
-                user?.username?.[0]?.toUpperCase() || 'U'
-              )}
-           </div>
+          <div className="flex flex-col items-end">
+            <span className="text-xs font-bold text-white uppercase tracking-wider">{user?.username}</span>
+            <button
+              onClick={logout}
+              className="text-[10px] text-slate-500 hover:text-[#fbbf24] transition-colors uppercase tracking-widest"
+            >
+              Sign Out
+            </button>
+          </div>
+          <div className="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-sm font-bold text-white shadow-lg overflow-hidden">
+            {user?.imageUrl ? (
+              <img src={user.imageUrl} alt={user.username || 'User'} className="w-full h-full object-cover" />
+            ) : (
+              user?.username?.[0]?.toUpperCase() || 'U'
+            )}
+          </div>
         </div>
 
         {/* Mobile Header */}
@@ -187,9 +187,9 @@ const CompanyList = () => {
             <span className="material-symbols-outlined text-white text-lg">terminal</span>
             <span className="font-bold text-sm tracking-widest text-white uppercase">AimDSA</span>
           </div>
-          
+
           <div className="relative">
-            <button 
+            <button
               onClick={() => setShowProfileMenu(!showProfileMenu)}
               className={`w-10 h-10 rounded-full bg-slate-800 border flex items-center justify-center text-xs font-bold text-white transition-all overflow-hidden ${showProfileMenu ? 'border-[#fbbf24] shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/10'}`}
             >
@@ -203,8 +203,8 @@ const CompanyList = () => {
             {/* Mobile Dropdown */}
             {showProfileMenu && (
               <>
-                <div 
-                  className="fixed inset-0 z-40 bg-black/20" 
+                <div
+                  className="fixed inset-0 z-40 bg-black/20"
                   onClick={() => setShowProfileMenu(false)}
                 ></div>
                 <div className="absolute right-0 mt-3 w-48 bg-[#141414] border border-white/10 rounded-xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
@@ -233,32 +233,32 @@ const CompanyList = () => {
             </div>
 
 
-            
+
             <div className="flex flex-col gap-8">
               {/* Search */}
               <div className="relative group">
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 material-symbols-outlined text-slate-600 group-focus-within:text-white transition-colors">search</span>
-                <input 
+                <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-transparent border-0 border-b border-white/10 pl-8 pr-4 py-3 text-white placeholder-slate-600 focus:ring-0 focus:border-white focus:outline-none transition-all text-lg" 
-                  placeholder="Search companies..." 
+                  className="w-full bg-transparent border-0 border-b border-white/10 pl-8 pr-4 py-3 text-white placeholder-slate-600 focus:ring-0 focus:border-white focus:outline-none transition-all text-lg"
+                  placeholder="Search companies..."
                 />
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-bold text-slate-500 uppercase tracking-widest">
                   Available Tracks ({displayList.length})
                 </h2>
                 <div className="flex gap-6 text-[11px] font-bold uppercase tracking-widest">
-                  <button 
+                  <button
                     onClick={() => setSortBy('trending')}
                     className={`transition-colors ${sortBy === 'trending' ? 'text-white border-b border-white pb-1' : 'text-slate-600 hover:text-slate-400'}`}
                   >
                     Trending
                   </button>
-                  <button 
+                  <button
                     onClick={() => setSortBy('a-z')}
                     className={`transition-colors ${sortBy === 'a-z' ? 'text-white border-b border-white pb-1' : 'text-slate-600 hover:text-slate-400'}`}
                   >
@@ -286,9 +286,9 @@ const CompanyList = () => {
                       </p>
                     </div>
                   </div>
-                  
-                  
-                  <Link 
+
+
+                  <Link
                     to={`/company/${company.slug}`}
                     className="text-[11px] font-bold uppercase tracking-widest text-slate-400 border border-white/10 px-5 py-2 hover:bg-white hover:text-black hover:border-white transition-all"
                   >
@@ -297,14 +297,14 @@ const CompanyList = () => {
                 </div>
               );
             })}
-            
+
             {displayList.length === 0 && (
               <div className="py-12 text-center text-slate-500">
                 No companies found.
               </div>
             )}
           </div>
-          
+
           <div className="mt-16 pt-8 border-t border-white/5 flex flex-col items-center gap-6">
             <button className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 hover:text-white transition-colors">
               Load More

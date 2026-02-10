@@ -239,6 +239,30 @@ class ApiService {
             body: JSON.stringify({ leetcodeUsername }),
         });
     }
+
+    
+    // TargetTrack APIs
+    async createPlan(planData) {
+        return await this.request('/targettrack/plans', {
+            method: 'POST',
+            body: JSON.stringify(planData)
+        });
+    }
+
+    async getAllPlans() {
+        return await this.request('/targettrack/plans');
+    }
+
+    async getPlanById(planId) {
+        return await this.request(`/targettrack/plans/${planId}`);
+    }
+
+    async updateTargetProgress(targetId, currentProgress) {
+        return await this.request(`/targettrack/targets/${targetId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ currentProgress })
+        });
+    }
 }
 
 export default new ApiService();
