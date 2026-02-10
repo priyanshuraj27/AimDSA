@@ -18,6 +18,14 @@ const createPlan = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Plan title is required");
     }
 
+    const slug = title.trim().toLowerCase().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, '');
+
+    // Check if title or slug already exists
+    const existingPlan = await Plan.findOne({ $or: [{ title: title.trim() }, { slug }] });
+    if (existingPlan) {
+        throw new ApiError(409, "A plan with this title already exists. Please choose a unique name.");
+    }
+
     if (!companies || !Array.isArray(companies) || companies.length === 0) {
         throw new ApiError(400, "At least one company must be selected");
     }
@@ -91,7 +99,8 @@ const createPlan = asyncHandler(async (req, res) => {
         startDate: startDate ? new Date(startDate) : undefined,
         endDate: endDate ? new Date(endDate) : undefined,
         companies: companies.map(c => c.trim()),
-        totalQuestions: selectedQuestions.length
+        totalQuestions: selectedQuestions.length,
+        slug
     });
 
     // Bulk create Targets for the selected questions
@@ -164,23 +173,27 @@ const getAllPlans = asyncHandler(async (req, res) => {
     );
 });
 
-// Get single plan by ID with its targets
+// Get single plan by SLUG or ID with its targets
 const getPlanById = asyncHandler(async (req, res) => {
-    const { planId } = req.params;
+    const { planId } = req.params; // This will now be treated as slug OR id
     const userId = req.user._id;
 
-    if (!mongoose.Types.ObjectId.isValid(planId)) {
-        throw new ApiError(400, "Invalid plan ID");
+    let query = { user: userId };
+
+    if (mongoose.Types.ObjectId.isValid(planId)) {
+        query._id = planId;
+    } else {
+        query.slug = planId;
     }
 
-    const plan = await Plan.findOne({ _id: planId, user: userId }).lean();
+    const plan = await Plan.findOne(query).lean();
 
     if (!plan) {
         throw new ApiError(404, "Plan not found");
     }
 
     // Get all targets for this plan and populate question details
-    const targets = await Target.find({ plan: planId })
+    const targets = await Target.find({ plan: plan._id })
         .populate("question")
         .sort({ createdAt: -1 });
 

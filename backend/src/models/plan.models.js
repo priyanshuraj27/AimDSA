@@ -10,8 +10,17 @@ const planSchema = new Schema({
     title: {
         type: String,
         required: [true, "Plan title is required"],
+        unique: true,
         trim: true,
         maxLength: 200
+    },
+    slug: {
+        type: String,
+        unique: true,
+        required: true,
+        index: true,
+        lowercase: true,
+        trim: true
     },
     description: {
         type: String,

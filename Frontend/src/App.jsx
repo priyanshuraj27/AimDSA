@@ -33,30 +33,31 @@ function App() {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/help" element={<Help />} />
-              <Route path="/target-track" element={<TargetTrack />} />
+              <Route path="/target-track" element={<ProtectedRoute><TargetTrack /></ProtectedRoute>} />
+              <Route path="/plan/:planName" element={<ProtectedRoute><TargetTrack /></ProtectedRoute>} />
               <Route path="/coming-soon" element={<ComingSoon />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              
+
               {/* Protected Routes */}
               <Route path="/" element={
                 <ProtectedRoute>
                   <CompanyList />
                 </ProtectedRoute>
               } />
-              
+
               <Route path="/company/:companyName" element={
                 <ProtectedRoute>
                   <QuestionList />
                 </ProtectedRoute>
               } />
-              
+
               <Route path="/start-interview" element={
                 <ProtectedRoute>
                   <StartInterview />
                 </ProtectedRoute>
               } />
-              
+
               <Route path="/interview" element={
                 <InterviewWorkspace />
               } />
