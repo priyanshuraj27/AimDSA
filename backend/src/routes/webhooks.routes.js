@@ -20,7 +20,7 @@ router.post("/clerk", (req, res) => {
     const wh = new Webhook(secret);
     event = wh.verify(payload, headers);
   } catch (err) {
-    console.error(" Clerk webhook verification failed");
+    console.error("Clerk webhook verification failed");
     return res.status(400).send("Invalid signature");
   }
 
