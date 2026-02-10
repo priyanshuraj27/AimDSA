@@ -143,6 +143,14 @@ const InterviewWorkspace = () => {
           return newState;
         });
         showToast('✅ Submission verified successfully!', 'success');
+        
+        // Save to database - mark question as completed in QuestionStatus
+        try {
+          await api.toggleQuestionStatus(question.questionId, company);
+        } catch (dbError) {
+          // Don't block UI if database save fails
+          console.error('Failed to save question status:', dbError);
+        }
       } else {
         // Verification failed
         showToast(

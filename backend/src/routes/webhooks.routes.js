@@ -1,33 +1,44 @@
 import express from "express";
 import { Webhook } from "svix";
+import { User } from "../models/user.models.js";
 
 const router = express.Router();
 
-router.post("/clerk", (req, res) => {
+router.post("/clerk", async (req, res) => {
   const secret = process.env.CLERK_WEBHOOK_SECRET;
 
-  if (!secret) {
-    console.error("❌ Missing CLERK_WEBHOOK_SECRET");
-    return res.status(500).send("Server misconfigured");
-  }
-
-  const payload = req.body;      // Buffer
-  const headers = req.headers;
-
   let event;
-
   try {
     const wh = new Webhook(secret);
-    event = wh.verify(payload, headers);
+    event = wh.verify(req.body, {
+      "svix-id": req.headers["svix-id"],
+      "svix-timestamp": req.headers["svix-timestamp"],
+      "svix-signature": req.headers["svix-signature"],
+    });
   } catch (err) {
-    console.error("Clerk webhook verification failed");
-    return res.status(400).send("Invalid signature");
+    return res.status(400).send("Invalid webhook");
   }
 
-  console.log("Clerk event verified:", event.type);
+  // We only care about user.created
+  if (event.type === "user.created") {
+    const data = event.data;
 
-  // DO NOTHING ELSE YET
-  res.status(200).json({ received: true });
+    const emailObj = data.email_addresses.find(
+      e => e.id === data.primary_email_address_id
+    );
+
+    await User.create({
+      username: data.id,                    // Clerk ID
+      email: emailObj?.email_address,
+      fullName:
+        `${data.first_name || ""} ${data.last_name || ""}`.trim() || data.id,
+      password: "clerk_dummy",              // Clerk users can login with this
+      isVerified: true,
+    });
+  }
+
+  // Always respond 200 to Clerk
+  return res.status(200).json({ received: true });
 });
 
 export default router;

@@ -240,6 +240,13 @@ class ApiService {
         });
     }
 
+    async getUserByEmail(email) {
+        return await this.request('/users/get-by-email', {
+            method: 'POST',
+            body: JSON.stringify({ email }),
+        });
+    }
+
     
     // TargetTrack APIs
     async createPlan(planData) {
