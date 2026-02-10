@@ -8,13 +8,18 @@ import { ApiError } from "../utils/ApiError.js";
  */
 export const getQuestionDescription = async (req, res) => {
     try {
-        const { questionId, difficulty, targetCompany } = req.query; // or req.body depending on POST/GET
+        const { questionId, difficulty, targetCompany, interviewMode, count } = req.query; 
         console.log(`[DescriptionController] Request received. Query:`, req.query);
+
+        // Parse count, default to 2 if not provided or invalid
+        const questionCount = count ? parseInt(count, 10) : 2;
 
         const result = await fetchQuestionDescription({ 
             questionId, 
             difficulty, 
-            targetCompany 
+            targetCompany,
+            interviewMode: interviewMode === 'true',
+            count: questionCount
         });
 
         return res.status(200).json(

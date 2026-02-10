@@ -1,15 +1,30 @@
 
 import { Question } from "../models/question.models.js";
-import { pickQuestion } from "./questionPicker.service.js";
+import { pickQuestion, pickInterviewSession } from "./questionPicker.service.js";
 import { ApiError } from "../utils/ApiError.js";
 
 /**
- * Service to fetch a question description.
- * Now strictly fetches from DB without AI generation.
+ * Service to fetch a question description or session.
  */
-export const fetchQuestionDescription = async ({ questionId, difficulty, targetCompany }) => {
+export const fetchQuestionDescription = async ({ questionId, difficulty, targetCompany, interviewMode = false, count = 2 }) => {
     try {
-        console.log(`[DescriptionService] Fetching for: questionId=${questionId}, difficulty=${difficulty}, company=${targetCompany}`);
+        console.log(`[DescriptionService] Fetching: questionId=${questionId}, diff=${difficulty}, co=${targetCompany}, mode=${interviewMode}, count=${count}`);
+        
+        if (interviewMode) {
+             console.log(`[DescriptionService] Fetching interview session (${count} questions)...`);
+             const sessionQuestions = await pickInterviewSession({ difficulty, targetCompany, count });
+             
+             // Fetch full details for the picked questions
+             const fullQuestions = await Promise.all(
+                 sessionQuestions.map(q => Question.findById(q._id).select("-companies -createdAt -updatedAt -__v"))
+             );
+             
+             return {
+                 questions: fullQuestions,
+                 source: 'database_session'
+             };
+        }
+
         let question;
 
         if (questionId) {
@@ -18,13 +33,10 @@ export const fetchQuestionDescription = async ({ questionId, difficulty, targetC
                 console.error(`[DescriptionService] Question not found for ID: ${questionId}`);
                 throw new ApiError(404, "Question not found");
             }
-            console.log(`[DescriptionService] Found question by ID: ${question.title}`);
         } else {
             // Pick a random question based on filters
-            console.log(`[DescriptionService] Picking random question...`);
             const picked = await pickQuestion({ difficulty, targetCompany });
             question = await Question.findById(picked._id).select("-companies -createdAt -updatedAt -__v");
-            console.log(`[DescriptionService] Picked question: ${question.title}`);
         }
 
         return {

@@ -641,6 +641,33 @@ const getPasswordResetEmailTemplate = (resetCode, fullName) => {
     `;
 };
 
+const updateLeetCodeUsername = asyncHandler(async (req, res) => {
+    const { leetcodeUsername } = req.body;
+
+    if (!leetcodeUsername) {
+        throw new ApiError(400, "LeetCode username is required");
+    }
+
+    // Validate username format (alphanumeric, hyphens, underscores)
+    const usernameRegex = /^[a-zA-Z0-9_-]+$/;
+    if (!usernameRegex.test(leetcodeUsername)) {
+        throw new ApiError(400, "Invalid LeetCode username format. Only letters, numbers, hyphens, and underscores are allowed.");
+    }
+
+    const user = await User.findByIdAndUpdate(
+        req.user?._id,
+        {
+            $set: {
+                leetcodeUsername: leetcodeUsername.toLowerCase().trim()
+            }
+        },
+        { new: true }
+    ).select("-password -refreshToken");
+
+    return res.status(200)
+        .json(new ApiResponse(200, "LeetCode username updated successfully", user));
+});
+
 export {
   registerUser,
   loginUser,
@@ -654,5 +681,6 @@ export {
   resendActivationCode,
   clerkLogin,
   forgotPassword,
-  resetPassword
+  resetPassword,
+  updateLeetCodeUsername
 };

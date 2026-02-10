@@ -67,12 +67,14 @@ import questionRouter from "./routes/question.routes.js";
 import questionStatusRouter from "./routes/questionStatus.routes.js";
 import questionPickerRouter from "./routes/questionPicker.routes.js";
 import targettrackRouter from "./routes/targettrack.routes.js";
+import verificationRouter from "./routes/verification.routes.js";
 
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/questions", questionRouter);
 app.use("/api/v1/status", questionStatusRouter);
 app.use("/api/v1/picker", questionPickerRouter);
 app.use("/api/v1/targettrack", targettrackRouter);
+app.use("/api/v1/verification", verificationRouter);
 
 /* =========================
    Global error handler

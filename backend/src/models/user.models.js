@@ -49,6 +49,12 @@ const userSchema = new Schema({
     resetPasswordExpires: {
         type: Date,
     },
+    leetcodeUsername: {
+        type: String,
+        trim: true,
+        lowercase: true,
+        index: true
+    },
 },{timestamps:true});
 
 userSchema.pre("save",async function(next){
