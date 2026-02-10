@@ -194,13 +194,15 @@ class ApiService {
         return await this.request(`/status/random?${params.toString()}`);
     }
 
-    async fetchQuestionDescription({ questionId, difficulty, targetCompany }) {
+    async fetchQuestionDescription({ questionId, difficulty, targetCompany, interviewMode, count, signal }) {
         const params = new URLSearchParams();
         if (questionId) params.append('questionId', questionId);
         if (difficulty) params.append('difficulty', difficulty);
         if (targetCompany) params.append('targetCompany', targetCompany);
+        if (interviewMode) params.append('interviewMode', 'true');
+        if (count) params.append('count', count.toString());
 
-        return await this.request(`/questions/description?${params.toString()}`);
+        return await this.request(`/questions/description?${params.toString()}`, { signal });
     }
 
     async forgotPassword({ email }) {
@@ -214,6 +216,27 @@ class ApiService {
         return await this.request('/users/reset-password', {
             method: 'POST',
             body: JSON.stringify({ email, resetToken, newPassword })
+        });
+    }
+
+    // LeetCode Verification APIs
+    async verifyQuestionCompletion(titleSlug, username = null) {
+        return await this.request('/verification/verify', {
+            method: 'POST',
+            body: JSON.stringify({ titleSlug, username }),
+        });
+    }
+
+    async getLeetCodeProfile(username) {
+        return await this.request(`/verification/profile?username=${encodeURIComponent(username)}`, {
+            method: 'GET',
+        });
+    }
+
+    async updateLeetCodeUsername(leetcodeUsername) {
+        return await this.request('/users/leetcode-username', {
+            method: 'PATCH',
+            body: JSON.stringify({ leetcodeUsername }),
         });
     }
 }

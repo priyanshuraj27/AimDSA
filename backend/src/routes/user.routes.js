@@ -12,7 +12,8 @@ import {
   resendActivationCode,
   clerkLogin,
   forgotPassword,
-  resetPassword
+  resetPassword,
+  updateLeetCodeUsername
 } from "../controllers/user.controllers.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -37,5 +38,6 @@ userRouter.route("/logout").post(verifyJWT, logoutUser);
 userRouter.route("/change-password").post(verifyJWT, changeCurrentPassword);
 userRouter.route("/current-user").get(verifyJWT, getCurrentUser);
 userRouter.route("/update-account").patch(verifyJWT, updateAccountDetails);
+userRouter.route("/leetcode-username").patch(verifyJWT, updateLeetCodeUsername);
 
 export default userRouter;
