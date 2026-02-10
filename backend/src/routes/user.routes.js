@@ -13,7 +13,8 @@ import {
   clerkLogin,
   forgotPassword,
   resetPassword,
-  updateLeetCodeUsername
+  updateLeetCodeUsername,
+  getUserByEmail
 } from "../controllers/user.controllers.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -32,6 +33,7 @@ userRouter.route("/resend-activation").post(resendActivationCode);
 userRouter.route("/clerk-login").post(clerkLogin);
 userRouter.route("/forgot-password").post(forgotPassword);
 userRouter.route("/reset-password").post(resetPassword);
+userRouter.route("/get-by-email").post(getUserByEmail);
 
 // Secured routes - User needs to be logged in
 userRouter.route("/logout").post(verifyJWT, logoutUser);

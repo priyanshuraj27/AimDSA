@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInterview } from '../context/InterviewContext';
+import { useUser } from '@clerk/clerk-react';
 import api from '../services/api';
 import LeetCodeUsernameModal from './LeetCodeUsernameModal';
 
 const StartInterview = () => {
   const navigate = useNavigate();
   const { startInterview } = useInterview();
+  const { user: clerkUser } = useUser(); // Get Clerk user info
   const [companies, setCompanies] = useState([]);
   const [selectedCompany, setSelectedCompany] = useState('');
   const [difficulty, setDifficulty] = useState('mixed');
@@ -52,9 +54,10 @@ const StartInterview = () => {
     };
     fetchCompanies();
 
-    // Fetch current user
+    // Fetch current user (supports both JWT auth and Clerk)
     const fetchUser = async () => {
       try {
+        // Try JWT auth first
         const response = await api.getCurrentUser();
         if (response.data) {
           setCurrentUser(response.data);
@@ -64,11 +67,24 @@ const StartInterview = () => {
           }
         }
       } catch (error) {
-        console.error('Failed to fetch user', error);
+        // If JWT fails and user is logged in via Clerk, try to fetch by email
+        if (clerkUser?.primaryEmailAddress?.emailAddress) {
+          try {
+            const emailResponse = await api.getUserByEmail(clerkUser.primaryEmailAddress.emailAddress);
+            if (emailResponse.data) {
+              setCurrentUser(emailResponse.data);
+              if (emailResponse.data.leetcodeUsername) {
+                setSessionLeetCodeUsername(emailResponse.data.leetcodeUsername);
+              }
+            }
+          } catch (emailError) {
+            console.error('Failed to fetch user by email', emailError);
+          }
+        }
       }
     };
     fetchUser();
-  }, []);
+  }, [clerkUser]);
 
   const handleStartInterview = async () => {
     // Check if we have username (either in session or DB)
@@ -103,6 +119,7 @@ const StartInterview = () => {
         // Continue anyway with session-only username
       }
     }
+    
     setShowLeetCodeModal(false);
     // Pass username directly to avoid async state issue
     proceedToInterview(username);

@@ -668,6 +668,27 @@ const updateLeetCodeUsername = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, "LeetCode username updated successfully", user));
 });
 
+// Get user profile by email (for Clerk users)
+const getUserByEmail = asyncHandler(async (req, res) => {
+    const { email } = req.body;
+
+    if (!email) {
+        throw new ApiError(400, "Email is required");
+    }
+
+    const user = await User.findOne({ 
+        email: email.toLowerCase().trim() 
+    }).select("email username fullName leetcodeUsername");
+
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200, "User profile fetched successfully", user)
+    );
+});
+
 export {
   registerUser,
   loginUser,
@@ -682,5 +703,6 @@ export {
   clerkLogin,
   forgotPassword,
   resetPassword,
-  updateLeetCodeUsername
+  updateLeetCodeUsername,
+  getUserByEmail
 };
