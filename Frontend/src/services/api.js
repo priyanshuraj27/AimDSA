@@ -263,6 +263,12 @@ class ApiService {
     async getPlanById(planId) {
         return await this.request(`/targettrack/plans/${planId}`);
     }
+     
+    async deletePlan(planId) {
+        return await this.request(`/targettrack/plans/${planId}`, {
+            method: 'DELETE'
+        });
+    }
 
     async updateTargetProgress(targetId, currentProgress) {
         return await this.request(`/targettrack/targets/${targetId}`, {

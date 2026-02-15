@@ -166,7 +166,9 @@ const getAllPlans = asyncHandler(async (req, res) => {
         ...plan,
         totalTargets: countMap[plan._id.toString()]?.totalTargets || 0,
         completedTargets: countMap[plan._id.toString()]?.completedTargets || 0
-    }));
+    }))
+        // Filter out plans with no targets (corrupted/orphaned plans)
+        .filter(plan => plan.totalTargets > 0);
 
     return res.status(200).json(
         new ApiResponse(200, "Plans fetched successfully", plansWithCounts)
