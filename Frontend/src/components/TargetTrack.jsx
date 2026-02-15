@@ -27,6 +27,9 @@ const TargetTrack = () => {
     const [hideSolved, setHideSolved] = useState(false);
     const [hideTags, setHideTags] = useState(false);
 
+    // Popular companies for quick selection
+    const POPULAR_COMPANIES = ['google', 'amazon', 'facebook', 'microsoft', 'apple', 'netflix', 'uber', 'airbnb'];
+
     useEffect(() => {
         getCompanies();
         fetchPlans();
@@ -41,7 +44,10 @@ const TargetTrack = () => {
 
     useEffect(() => {
         if (planName) {
-            handleViewPlan(planName);
+            // Only fetch if we don't already have this plan loaded
+            if (!activePlan || activePlan.slug !== planName) {
+                handleViewPlan(planName);
+            }
         } else {
             if (view !== 'create') {
                 setView('options');
@@ -49,6 +55,11 @@ const TargetTrack = () => {
             setActivePlan(null);
         }
     }, [planName]);
+
+    // Clear error when view changes
+    useEffect(() => {
+        setError(null);
+    }, [view]);
 
     const fetchPlans = async () => {
         try {
@@ -114,6 +125,22 @@ const TargetTrack = () => {
         }
     };
 
+    const handleDeletePlan = async () => {
+        if (!activePlan || !window.confirm("Are you sure you want to delete this plan? This action cannot be undone.")) return;
+
+        setLoading(true);
+        try {
+            await api.deletePlan(activePlan._id);
+            await fetchPlans();
+            navigate('/target-track');
+            setLoading(false);
+        } catch (err) {
+            console.error("Failed to delete plan:", err);
+            setError("Failed to delete plan");
+            setLoading(false);
+        }
+    };
+
     const toggleCompany = (slug) => {
         if (selectedCompanies.includes(slug)) {
             setSelectedCompanies(selectedCompanies.filter(s => s !== slug));
@@ -124,6 +151,7 @@ const TargetTrack = () => {
 
     const handleViewPlan = async (slugOrId) => {
         setLoading(true);
+        setError(null);
         try {
             const res = await api.getPlanById(slugOrId);
             setActivePlan(res.data);
@@ -133,8 +161,16 @@ const TargetTrack = () => {
                 navigate(`/plan/${res.data.slug}`, { replace: true });
             }
         } catch (err) {
-            setError("Failed to load plan details");
-            navigate('/target-track');
+            console.error("Failed to load plan:", err);
+            setError(err.message || "Failed to load plan details. This plan may be corrupted or deleted.");
+
+            // Remove the failed plan from the local list to prevent it from showing again
+            setPlans(prevPlans => prevPlans.filter(p => p.slug !== slugOrId && p._id !== slugOrId));
+
+            // Navigate back to target track after a short delay
+            setTimeout(() => {
+                navigate('/target-track');
+            }, 2000);
         } finally {
             setLoading(false);
         }
@@ -147,16 +183,26 @@ const TargetTrack = () => {
     if ((dataLoading && view === 'options') || (loading && !activePlan)) return <Loading fullScreen message="Loading TargetTrack..." />;
 
     return (
-        <div className="bg-[#F9FAFB] dark:bg-[#0B0B0B] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 font-sans">
+        <div className="bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 font-sans">
             <div className="max-w-7xl mx-auto px-4 py-8 lg:px-8">
                 {/* Navigation Breadcrumb */}
-                <button
-                    onClick={() => navigate('/')}
-                    className="inline-flex items-center text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[#fbbf24] transition-colors mb-8 group"
-                >
-                    <span className="material-icons-outlined text-base mr-1 group-hover:-translate-x-1 transition-transform">arrow_back</span>
-                    Back to Companies
-                </button>
+                {view === 'view' ? (
+                    <button
+                        onClick={() => navigate('/target-track')}
+                        className="inline-flex items-center text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[#fbbf24] transition-colors mb-8 group"
+                    >
+                        <span className="material-icons-outlined text-base mr-1 group-hover:-translate-x-1 transition-transform">arrow_back</span>
+                        Back to Plans
+                    </button>
+                ) : (
+                    <button
+                        onClick={() => navigate('/')}
+                        className="inline-flex items-center text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[#fbbf24] transition-colors mb-8 group"
+                    >
+                        <span className="material-icons-outlined text-base mr-1 group-hover:-translate-x-1 transition-transform">arrow_back</span>
+                        Back to Companies
+                    </button>
+                )}
 
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
@@ -195,6 +241,20 @@ const TargetTrack = () => {
 
                 {/* Main Content Area */}
                 <div className="space-y-8">
+                    {/* Error Display - Only in options view */}
+                    {error && view === 'options' && (
+                        <div className="bg-red-500/10 border border-red-500/20 text-red-500 px-6 py-4 rounded-xl text-sm font-semibold flex items-center justify-between mb-6 animate-fade-in">
+                            <div className="flex items-center">
+                                <span className="material-icons-outlined mr-3 text-xl">error_outline</span>
+                                {error}
+                            </div>
+                            <button
+                                onClick={() => setError(null)}
+                                className="material-icons-outlined text-red-500 hover:text-red-600 transition-colors">
+                                close
+                            </button>
+                        </div>
+                    )}
                     {view === 'options' && (
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
                             {/* Create New Plan Card */}
@@ -259,7 +319,7 @@ const TargetTrack = () => {
                             <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-8 lg:p-12 rounded-3xl shadow-2xl">
                                 <div className="flex items-center justify-between mb-10">
                                     <h2 className="text-3xl font-bold">Configure Strategy</h2>
-                                    <button onClick={() => navigate('/target-track')} className="material-icons-outlined text-slate-400 hover:text-[#fbbf24] transition-colors">close</button>
+                                    <button onClick={() => { setView('options'); setError(null); }} className="material-icons-outlined text-slate-400 hover:text-[#fbbf24] transition-colors">close</button>
                                 </div>
 
                                 <form onSubmit={handleCreatePlan} className="space-y-10">
@@ -292,6 +352,25 @@ const TargetTrack = () => {
                                                 />
                                             </div>
                                         </div>
+
+                                        {/* Popular Companies (Quick Select) */}
+                                        <div className="flex flex-wrap gap-2 mb-4">
+                                            <span className="text-[10px] uppercase font-bold text-slate-400 mr-2 flex items-center">Popular:</span>
+                                            {POPULAR_COMPANIES.map(company => (
+                                                <button
+                                                    key={company}
+                                                    type="button"
+                                                    onClick={() => toggleCompany(company)}
+                                                    className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all border ${selectedCompanies.includes(company)
+                                                        ? 'bg-[#fbbf24] border-[#fbbf24] text-slate-900'
+                                                        : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-500 hover:border-slate-300'
+                                                        }`}
+                                                >
+                                                    {company.charAt(0).toUpperCase() + company.slice(1)}
+                                                </button>
+                                            ))}
+                                        </div>
+
                                         <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto no-scrollbar p-1">
                                             {filteredCompanies.map(slug => (
                                                 <button
@@ -327,13 +406,6 @@ const TargetTrack = () => {
                                             className="w-full h-2 bg-slate-100 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-[#fbbf24]"
                                         />
                                     </div>
-
-                                    {error && (
-                                        <div className="bg-red-500/10 border border-red-500/20 text-red-500 px-4 py-3 rounded-xl text-xs font-bold flex items-center">
-                                            <span className="material-icons-outlined mr-2 text-base">error_outline</span>
-                                            {error}
-                                        </div>
-                                    )}
 
                                     <button
                                         type="submit"
@@ -423,7 +495,19 @@ const TargetTrack = () => {
                                             const qId = target.question?.questionId;
                                             // Some older data might not have qId or acceptanceRate populated correctly, simplify fallback
                                             const isCompleted = qId ? completedQuestions.has(qId) : false;
-                                            const acceptanceRate = target.question?.acceptanceRate || 'N/A';
+
+                                            // Find acceptance rate for the specific company in the plan if available
+                                            let acceptanceRate = 'N/A';
+                                            if (target.question?.companies) {
+                                                // Find if any company in the plan matches the question's companies
+                                                const matchedCompany = target.question.companies.find(c => activePlan.companies.includes(c.name));
+                                                if (matchedCompany) {
+                                                    acceptanceRate = matchedCompany.acceptanceRate;
+                                                } else {
+                                                    // Fallback to first company or just checking if there's any acceptance rate
+                                                    acceptanceRate = target.question.companies[0]?.acceptanceRate || 'N/A';
+                                                }
+                                            }
 
                                             let diffClass = '';
                                             let bgClass = '';
@@ -462,8 +546,8 @@ const TargetTrack = () => {
                                                                 else console.warn("No Question ID found for toggle");
                                                             }}
                                                             className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer transition-all ${isCompleted
-                                                                    ? checkboxBg
-                                                                    : 'border-2 border-slate-200 dark:border-zinc-800 group-hover:border-slate-300 dark:group-hover:border-zinc-700'
+                                                                ? checkboxBg
+                                                                : 'border-2 border-slate-200 dark:border-zinc-800 group-hover:border-slate-300 dark:group-hover:border-zinc-700'
                                                                 }`}
                                                         >
                                                             {isCompleted && <span className={`material-icons-outlined text-sm font-bold ${checkboxIconText}`}>check</span>}
@@ -477,8 +561,8 @@ const TargetTrack = () => {
                                                                 #{qId || String(idx + 1).padStart(2, '0')}
                                                             </span>
                                                             <h3 className={`text-base font-semibold transition-colors leading-snug ${isCompleted
-                                                                    ? 'text-slate-400 line-through'
-                                                                    : 'text-slate-900 dark:text-white group-hover:text-[#FBBF24]'
+                                                                ? 'text-slate-400 line-through'
+                                                                : 'text-slate-900 dark:text-white group-hover:text-[#FBBF24]'
                                                                 }`}>
                                                                 {target.title}
                                                             </h3>
@@ -513,11 +597,14 @@ const TargetTrack = () => {
                                 </div>
                             </div>
 
-                            {/* Archive Action */}
+                            {/* Delete Action */}
                             <div className="pt-12 border-t border-slate-200 dark:border-zinc-800 flex justify-center mt-8">
-                                <button className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-400 hover:text-rose-500 transition-colors group">
-                                    <span className="material-icons-outlined text-sm">archive</span>
-                                    <span>Archive Intelligence Blueprint</span>
+                                <button
+                                    onClick={handleDeletePlan}
+                                    className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-400 hover:text-rose-500 transition-colors group"
+                                >
+                                    <span className="material-icons-outlined text-sm">delete_outline</span>
+                                    <span>Delete Intelligence Blueprint</span>
                                 </button>
                             </div>
                         </div>
