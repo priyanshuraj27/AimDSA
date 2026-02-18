@@ -18,6 +18,8 @@ import InterviewFeedback from './components/InterviewFeedback';
 import NotFound from './components/NotFound';
 import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
+import Profile from './components/Profile';
+import CommunityComingSoon from './components/CommunityComingSoon';
 import './App.css';
 
 function App() {
@@ -33,9 +35,11 @@ function App() {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/help" element={<Help />} />
+              <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/target-track" element={<ProtectedRoute><TargetTrack /></ProtectedRoute>} />
               <Route path="/plan/:planName" element={<ProtectedRoute><TargetTrack /></ProtectedRoute>} />
               <Route path="/coming-soon" element={<ComingSoon />} />
+              <Route path="/community" element={<ProtectedRoute><CommunityComingSoon /></ProtectedRoute>} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
 

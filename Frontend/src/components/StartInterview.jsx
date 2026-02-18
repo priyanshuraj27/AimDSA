@@ -4,6 +4,7 @@ import { useInterview } from '../context/InterviewContext';
 import { useUser } from '@clerk/clerk-react';
 import api from '../services/api';
 import LeetCodeUsernameModal from './LeetCodeUsernameModal';
+import AppHeader from './AppHeader';
 
 const StartInterview = () => {
   const navigate = useNavigate();
@@ -138,7 +139,9 @@ const StartInterview = () => {
   };
 
   return (
-    <div className="flex-1 min-h-screen bg-[#080808] text-white flex flex-col items-center p-6 lg:p-12 relative overflow-hidden">
+    <div className="min-h-screen bg-[#080808] text-white flex flex-col">
+      <AppHeader />
+      <div className="flex-1 flex flex-col items-center p-6 lg:p-12 relative overflow-hidden">
       {/* Background Gradient */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(20,20,20,0.8)_0%,transparent_100%)] pointer-events-none"></div>
       <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"></div>
@@ -403,6 +406,7 @@ const StartInterview = () => {
         </div>
 
       </main>
+      </div>
 
       {/* LeetCode Username Modal */}
       <LeetCodeUsernameModal 
