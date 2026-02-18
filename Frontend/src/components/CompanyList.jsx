@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import api from '../services/api';
+import AppHeader from './AppHeader';
 
 const formatCompanyName = (slug) => {
   return slug
@@ -37,15 +37,11 @@ const CompanyList = () => {
   const [sortBy, setSortBy] = useState('trending'); // 'trending' | 'a-z'
   const [trendingData, setTrendingData] = useState([]); // [{ name, count }]
   const { companies: allCompanySlugs, getCompanies } = useData();
-  const { user, logout } = useAuth();
-
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   useEffect(() => {
     document.title = 'AimDSA | Professional Interview Prep';
     getCompanies();
 
-    // Fetch real trending stats
     const fetchTrending = async () => {
       try {
         const res = await api.getTrendingCompanies();
@@ -55,13 +51,6 @@ const CompanyList = () => {
       }
     };
     fetchTrending();
-
-    // Close menu on resize to desktop
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) setShowProfileMenu(false);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
   }, [getCompanies]);
 
   const displayList = useMemo(() => {
@@ -103,17 +92,12 @@ const CompanyList = () => {
   }, [searchTerm, allCompanySlugs, sortBy, trendingData]);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#0a0a0a] text-slate-400 font-sans">
+    <div className="flex flex-col min-h-screen w-full bg-[#0a0a0a] text-slate-400 font-sans">
+      <AppHeader />
+      <div className="flex flex-1 overflow-hidden">
       {/* LEFT SIDEBAR (Fixed) */}
-      <aside className="hidden lg:flex w-1/2 h-screen flex-col border-r border-white/5 bg-[#0a0a0a]">
+      <aside className="hidden lg:flex w-1/2 flex-col border-r border-white/5 bg-[#0a0a0a]">
         <div className="flex-1 overflow-y-auto p-16">
-          <div className="flex items-center gap-3 mb-24">
-            <div className="w-8 h-8 flex items-center justify-center border border-white/20 rounded">
-              <span className="material-symbols-outlined text-white text-lg">terminal</span>
-            </div>
-            <span className="font-bold text-lg tracking-widest text-white uppercase">AimDSA</span>
-          </div>
-
           <div className="max-w-md">
             <h1 className="text-5xl font-light text-white leading-tight mb-8">
               Elevate your <span className="font-semibold">interview</span> performance.
@@ -150,82 +134,8 @@ const CompanyList = () => {
       </aside>
 
       {/* RIGHT MAIN (Scrollable) */}
-      <main className="w-full lg:w-1/2 h-screen overflow-y-auto no-scrollbar bg-[#0f0f0f] relative">
-
-        {/* Desktop TargetTrack Button (Absolute Top-Left of Main) */}
-        <Link
-          to="/target-track"
-          className="hidden lg:flex absolute top-8 left-8 z-50 items-center gap-2 text-xs font-bold uppercase tracking-widest text-white hover:text-[#fbbf24] transition-colors cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-lg">ads_click</span>
-          TargetTrack
-        </Link>
-
-        {/* Desktop Profile Button (Absolute Top-Right) */}
-        <div className="hidden lg:flex absolute top-8 right-8 z-50 items-center gap-4">
-          <div className="flex flex-col items-end">
-            <span className="text-xs font-bold text-white uppercase tracking-wider">{user?.username}</span>
-            <button
-              onClick={logout}
-              className="text-[10px] text-slate-500 hover:text-[#fbbf24] transition-colors uppercase tracking-widest"
-            >
-              Sign Out
-            </button>
-          </div>
-          <div className="w-10 h-10 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-sm font-bold text-white shadow-lg overflow-hidden">
-            {user?.imageUrl ? (
-              <img src={user.imageUrl} alt={user.username || 'User'} className="w-full h-full object-cover" />
-            ) : (
-              user?.username?.[0]?.toUpperCase() || 'U'
-            )}
-          </div>
-        </div>
-
-        {/* Mobile Header */}
-        <header className="sticky top-0 z-30 flex items-center justify-between px-8 py-6 bg-[#0f0f0f]/80 backdrop-blur-md border-b border-white/5 lg:hidden">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-white text-lg">terminal</span>
-            <span className="font-bold text-sm tracking-widest text-white uppercase">AimDSA</span>
-          </div>
-
-          <div className="relative">
-            <button
-              onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className={`w-10 h-10 rounded-full bg-slate-800 border flex items-center justify-center text-xs font-bold text-white transition-all overflow-hidden ${showProfileMenu ? 'border-[#fbbf24] shadow-[0_0_15px_rgba(251,191,36,0.2)]' : 'border-white/10'}`}
-            >
-              {user?.imageUrl ? (
-                <img src={user.imageUrl} alt={user.username || 'User'} className="w-full h-full object-cover" />
-              ) : (
-                user?.username?.[0]?.toUpperCase() || 'U'
-              )}
-            </button>
-
-            {/* Mobile Dropdown */}
-            {showProfileMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-40 bg-black/20"
-                  onClick={() => setShowProfileMenu(false)}
-                ></div>
-                <div className="absolute right-0 mt-3 w-48 bg-[#141414] border border-white/10 rounded-xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <div className="px-4 py-3 border-b border-white/5 mb-1">
-                    <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold mb-0.5">Signed in as</p>
-                    <p className="text-white text-sm font-semibold truncate">{user?.username}</p>
-                  </div>
-                  <button
-                    onClick={logout}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-white/5 rounded-lg transition-colors text-left"
-                  >
-                    <span className="material-symbols-outlined text-lg">logout</span>
-                    <span className="font-medium">Sign Out</span>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </header>
-
-        <div className="px-8 md:px-16 py-12 md:py-24 min-h-screen flex flex-col">
+      <main className="w-full lg:w-1/2 flex-1 overflow-y-auto no-scrollbar bg-[#0f0f0f]">
+        <div className="px-8 md:px-16 py-12 md:py-24 min-h-full flex flex-col">
           <div className="mb-12">
             <div className="lg:hidden mb-8">
               <h1 className="text-3xl font-bold text-white mb-4">Master Your Strategy</h1>
@@ -324,6 +234,7 @@ const CompanyList = () => {
           </footer>
         </div>
       </main>
+      </div>
     </div>
   );
 };
