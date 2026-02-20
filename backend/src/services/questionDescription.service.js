@@ -8,10 +8,8 @@ import { ApiError } from "../utils/ApiError.js";
  */
 export const fetchQuestionDescription = async ({ questionId, difficulty, targetCompany, interviewMode = false, count = 2 }) => {
     try {
-        console.log(`[DescriptionService] Fetching: questionId=${questionId}, diff=${difficulty}, co=${targetCompany}, mode=${interviewMode}, count=${count}`);
         
         if (interviewMode) {
-             console.log(`[DescriptionService] Fetching interview session (${count} questions)...`);
              const sessionQuestions = await pickInterviewSession({ difficulty, targetCompany, count });
              
              // Fetch full details for the picked questions

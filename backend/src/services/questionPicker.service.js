@@ -89,7 +89,6 @@ export const pickInterviewSession = async ({ difficulty, targetCompany, count = 
 
         // STRATEGY 2: Fallback to Global Pool (Ignore Company) if not enough questions
         if (questions.length < count) {
-            console.log(`[Picker] Not enough company questions (${questions.length}/${count}). Trying global pool.`);
             
             // Calculate how many more we need
             const needed = count - questions.length;
@@ -112,7 +111,6 @@ export const pickInterviewSession = async ({ difficulty, targetCompany, count = 
 
         // STRATEGY 3: Ultimate Fallback (Any difficulty, Any company)
         if (questions.length < count) {
-            console.log(`[Picker] Still parsing... Ultimate fallback.`);
             const needed = count - questions.length;
             const existingIds = questions.map(q => q.questionId);
             
