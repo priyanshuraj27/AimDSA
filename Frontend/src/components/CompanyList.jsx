@@ -135,7 +135,7 @@ const CompanyList = () => {
 
       {/* RIGHT MAIN (Scrollable) */}
       <main className="w-full lg:w-1/2 flex-1 overflow-y-auto no-scrollbar bg-[#0f0f0f]">
-        <div className="px-8 md:px-16 py-12 md:py-24 min-h-full flex flex-col">
+        <div className="px-8 md:px-16 pt-6 pb-12 md:pt-8 md:pb-24 min-h-full flex flex-col">
           <div className="mb-12">
             <div className="lg:hidden mb-8">
               <h1 className="text-3xl font-bold text-white mb-4">Master Your Strategy</h1>

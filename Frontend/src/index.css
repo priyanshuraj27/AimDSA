@@ -29,7 +29,13 @@
   --depth-bg: #050505;
 }
 
+/* Glow hover effect */
+.glow-hover:hover {
+  box-shadow: 0 0 20px -5px rgba(249, 203, 21, 0.15);
+}
+
 /* Base Styles */
+
 body {
   background-color: var(--color-background-dark);
   color: #f1f5f9; /* slate-100 equivalent */
@@ -162,4 +168,78 @@ body {
   background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
   backdrop-filter: blur(20px);
   border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* --- MONOCHROME PREMIUM STYLES --- */
+
+.monochrome-panel {
+  background-color: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glow-focus:focus-within {
+  box-shadow: 0 0 20px -5px rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Custom Range Slider */
+input[type=range].monochrome-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Webkit (Chrome, Safari, Edge) */
+input[type=range].monochrome-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  cursor: pointer;
+  margin-top: -8px; 
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+  border: none;
+}
+
+input[type=range].monochrome-range::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 4px;
+  background: #333333;
+  border-radius: 2px;
+}
+
+/* Firefox */
+input[type=range].monochrome-range::-moz-range-thumb {
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+  border: none;
+}
+
+input[type=range].monochrome-range::-moz-range-track {
+  width: 100%;
+  height: 4px;
+  background: #333333;
+  border-radius: 2px;
+}
+
+/* Tags Scrollbar */
+.tags-container::-webkit-scrollbar {
+  height: 6px;
+}
+.tags-container::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+.tags-container::-webkit-scrollbar-thumb {
+  background: #262626;
+  border-radius: 3px;
+}
+.tags-container::-webkit-scrollbar-thumb:hover {
+  background: #404040;
 }

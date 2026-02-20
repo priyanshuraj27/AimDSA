@@ -3,6 +3,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { QuestionStatus } from "../models/questionStatus.models.js";
 import { Question } from "../models/question.models.js";
+import SHEETS from "../data/sheetsData.js";
 
 // Toggle question completion status
 const toggleQuestionStatus = asyncHandler(async (req, res) => {
@@ -13,22 +14,21 @@ const toggleQuestionStatus = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Question ID and company are required");
     }
 
-    // Verify question exists and has this company
+    // Verify question exists? (Optional for sheet/static questions)
     const question = await Question.findOne({ 
         questionId, 
         'companies.name': company.toLowerCase() 
     });
     
-    if (!question) {
-        throw new ApiError(404, "Question not found for this company");
-    }
-
+    // If not found and not a special case 'sheet', we might still want to allow it 
+    // but without the 'question' ObjectId link.
+    const query = { user: userId, questionId };
+    
     const status = await QuestionStatus.findOneAndUpdate(
-        { user: userId, questionId },
+        query,
         [
             { 
                $set: { 
-                   // If document exists, toggle isCompleted. If not, set to true.
                    isCompleted: { 
                        $cond: { 
                            if: { $eq: ["$isCompleted", true] }, 
@@ -36,10 +36,10 @@ const toggleQuestionStatus = asyncHandler(async (req, res) => {
                            else: true 
                        } 
                    },
-                   // Set fields only on creation (or if needed) - simplified for toggle
                    user: userId,
-                   question: question._id,
-                   questionId: questionId
+                   questionId: questionId,
+                   // Only set question ObjectId if it exists
+                   ...(question ? { question: question._id } : {})
                 } 
             }
         ],
@@ -240,11 +240,84 @@ const getRandomIncompleteQuestion = asyncHandler(async (req, res) => {
     );
 });
 
+// Get recent activity log
+const getActivityLog = asyncHandler(async (req, res) => {
+    const userId = req.user._id;
+
+    const statuses = await QuestionStatus.find({
+        user: userId,
+        isCompleted: true
+    })
+    .sort({ updatedAt: -1 })
+    .limit(10)
+    .populate('question', 'title difficulty companies')
+    .lean();
+
+    const getSlug = (url) => {
+        if (!url) return null;
+        const match = url.match(/problems\/([^/]+)/);
+        return match ? match[1] : null;
+    };
+
+    const activity = statuses.map(status => {
+        let questionData = {
+            title: 'Unknown Question',
+            difficulty: 'Medium',
+            company: 'DSA',
+            difficultyClass: 'text-amber-500 border-amber-500/20'
+        };
+
+        if (status.question) {
+            questionData.title = status.question.title;
+            questionData.difficulty = status.question.difficulty;
+            questionData.company = status.question.companies?.[0]?.name?.toUpperCase() || 'DSA';
+        } else {
+            // Sheet question fallback - search in SHEETS
+            for (const sheet of SHEETS) {
+                const q = sheet.questions.find(sq => {
+                    const slug = getSlug(sq.url);
+                    return slug === status.questionId || sq.title === status.questionId;
+                });
+                if (q) {
+                    questionData.title = q.title;
+                    questionData.difficulty = q.difficulty;
+                    questionData.company = sheet.name;
+                    break;
+                }
+            }
+        }
+
+        // Difficulty class mapping
+        if (questionData.difficulty === 'Easy') {
+            questionData.difficultyClass = 'text-emerald-500 border-emerald-500/20';
+        } else if (questionData.difficulty === 'Hard') {
+            questionData.difficultyClass = 'text-rose-500 border-rose-500/20';
+        } else {
+            questionData.difficultyClass = 'text-amber-500 border-amber-500/20';
+        }
+
+        return {
+            id: status._id,
+            question: questionData.title,
+            plan: questionData.company, // Plan column shows context
+            difficulty: questionData.difficulty,
+            difficultyClass: questionData.difficultyClass,
+            company: questionData.company,
+            completedAt: status.updatedAt
+        };
+    });
+
+    return res.status(200).json(
+        new ApiResponse(200, "Activity log fetched successfully", activity)
+    );
+});
+
 export {
     toggleQuestionStatus,
     updateQuestionNotes,
     getUserQuestionStatuses,
     getCompletionStats,
     getOverallStats,
-    getRandomIncompleteQuestion
+    getRandomIncompleteQuestion,
+    getActivityLog
 };

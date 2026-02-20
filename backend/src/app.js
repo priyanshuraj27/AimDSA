@@ -8,6 +8,8 @@ import questionStatusRouter from "./routes/questionStatus.routes.js";
 import questionPickerRouter from "./routes/questionPicker.routes.js";
 import targettrackRouter from "./routes/targettrack.routes.js";
 import verificationRouter from "./routes/verification.routes.js";
+import sheetRouter from "./routes/sheet.routes.js";
+import interviewRouter from "./routes/interview.routes.js";
 
 const app = express();
 
@@ -82,6 +84,8 @@ app.use("/api/v1/status", questionStatusRouter);
 app.use("/api/v1/picker", questionPickerRouter);
 app.use("/api/v1/targettrack", targettrackRouter);
 app.use("/api/v1/verification", verificationRouter);
+app.use("/api/v1/sheets", sheetRouter);
+app.use("/api/v1/interviews", interviewRouter);
 
 /* =========================
    Global error handler

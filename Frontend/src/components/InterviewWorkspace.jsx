@@ -13,12 +13,12 @@ const InterviewWorkspace = () => {
   const sessionLeetCodeUsername = location.state?.leetcodeUsername || null; // Get username from navigation
   const sessionId = location.state?.sessionId; // Unique ID to force fresh questions 
 
-  // Redirect if session invalid
+  // Redirect if session invalid (neither active nor just completed)
   useEffect(() => {
-    if (!interviewSession.isActive) {
+    if (!interviewSession.isActive && !interviewSession.hasCompleted) {
       navigate('/start-interview', { replace: true });
     }
-  }, [interviewSession.isActive, navigate]);
+  }, [interviewSession.isActive, interviewSession.hasCompleted, navigate]);
 
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -92,10 +92,44 @@ const InterviewWorkspace = () => {
       return `${m}:${s}`;
   };
 
-  const handleExitConfirm = () => {
+  const handleExitConfirm = async () => {
     setIsExitModalOpen(false);
+    
+    // Calculate final results
+    const solvedCount = Object.values(completedQuestions).filter(Boolean).length;
+    const totalCount = questions.length || 2;
+    
+    // Simple scoring logic: 2/2 = 10, 1/2 = 5, 0 = 0
+    let score = 0;
+    if (solvedCount >= totalCount && totalCount > 0) score = 10;
+    else if (solvedCount > 0) score = 5;
+
+    const outcome = score === 10 ? "OFFERED" : "REJECTED";
+
+    try {
+      // Save to backend history
+      await api.addInterview({
+        company: company || 'All',
+        questionsSolved: solvedCount,
+        totalQuestions: totalCount,
+        score,
+        outcome
+      });
+    } catch (error) {
+      console.error('Failed to save interview history:', error);
+    }
+
     endInterview();
-    navigate('/interview/feedback');
+    // Navigate to new results page with data
+    navigate('/interview/result', { 
+      state: { 
+        score, 
+        outcome, 
+        questionsSolved: solvedCount, 
+        totalQuestions: totalCount,
+        company: company || 'All'
+      } 
+    });
   };
 
   const showToast = (message, type) => {

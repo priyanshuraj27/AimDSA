@@ -182,6 +182,10 @@ class ApiService {
         return await this.request('/status/stats');
     }
 
+    async getActivityLog() {
+        return await this.request('/status/activity');
+    }
+
     async getRandomIncompleteQuestion(company, filters = {}) {
         const params = new URLSearchParams({ company });
         if (filters.difficulty && filters.difficulty !== 'all') {
@@ -275,6 +279,31 @@ class ApiService {
             method: 'PATCH',
             body: JSON.stringify({ currentProgress })
         });
+    }
+
+    // Premade Sheets APIs
+    async getAllSheets() {
+        return await this.request('/sheets');
+    }
+
+    async getSheetById(sheetId) {
+        return await this.request(`/sheets/${sheetId}`);
+    }
+
+    async getUserSheetsProgress() {
+        return await this.request('/sheets/user-progress/all');
+    }
+
+    // Interview History
+    async addInterview(data) {
+        return await this.request('/interviews', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    async getInterviews() {
+        return await this.request('/interviews');
     }
 }
 

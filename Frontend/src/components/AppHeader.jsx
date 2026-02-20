@@ -17,9 +17,9 @@ const AppHeader = () => {
           <Link to="/target-track" className="text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-white transition-colors">PLANS</Link>
           <Link to="/community" className="text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-white transition-colors">COMMUNITY</Link>
           <div className="h-8 w-[1px] bg-slate-200 dark:bg-[#1f1f1f] mx-2" />
-          <button type="button" className="material-symbols-outlined text-slate-500 hover:text-white transition-colors" aria-label="Notifications">notifications</button>
+          <Link to="/notifications" className="material-symbols-outlined text-slate-500 hover:text-white transition-colors flex items-center justify-center" aria-label="Notifications">notifications</Link>
           {user ? (
-            <Link to="/profile" className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden border border-slate-200 dark:border-[#1f1f1f] ring-2 ring-transparent dark:ring-[#1f1f1f] hover:ring-white/30 transition-all">
+            <Link to={`/u/${user.username || 'user'}`} className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden border border-slate-200 dark:border-[#1f1f1f] ring-2 ring-transparent dark:ring-[#1f1f1f] hover:ring-white/30 transition-all">
               {user.imageUrl ? (
                 <img alt="Profile" className="w-full h-full object-cover" src={user.imageUrl} />
               ) : (

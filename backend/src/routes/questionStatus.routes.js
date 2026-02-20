@@ -5,7 +5,8 @@ import {
     getUserQuestionStatuses,
     getCompletionStats,
     getOverallStats,
-    getRandomIncompleteQuestion
+    getRandomIncompleteQuestion,
+    getActivityLog
 } from "../controllers/questionStatus.controllers.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
@@ -20,5 +21,6 @@ router.route("/company/:company").get(getUserQuestionStatuses);
 router.route("/stats/:company").get(getCompletionStats);
 router.route("/stats").get(getOverallStats);
 router.route("/random").get(getRandomIncompleteQuestion);
+router.route("/activity").get(getActivityLog);
 
 export default router;
