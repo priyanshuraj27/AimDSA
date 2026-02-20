@@ -10,7 +10,6 @@ const questionStatusSchema = new Schema({
     question: {
         type: Schema.Types.ObjectId,
         ref: "Question",
-        required: true,
         index: true
     },
     questionId: {

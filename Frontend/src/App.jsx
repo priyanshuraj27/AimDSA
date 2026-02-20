@@ -15,11 +15,14 @@ import ComingSoon from './components/ComingSoon';
 import StartInterview from './components/StartInterview';
 import InterviewWorkspace from './components/InterviewWorkspace';
 import InterviewFeedback from './components/InterviewFeedback';
+import InterviewResult from './components/InterviewResult';
 import NotFound from './components/NotFound';
 import ForgotPassword from './components/ForgotPassword';
 import ResetPassword from './components/ResetPassword';
 import Profile from './components/Profile';
 import CommunityComingSoon from './components/CommunityComingSoon';
+import Notifications from './components/Notifications';
+import SheetDetail from './components/SheetDetail';
 import './App.css';
 
 function App() {
@@ -36,10 +39,12 @@ function App() {
               <Route path="/terms" element={<Terms />} />
               <Route path="/help" element={<Help />} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              <Route path="/u/:username" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/target-track" element={<ProtectedRoute><TargetTrack /></ProtectedRoute>} />
               <Route path="/plan/:planName" element={<ProtectedRoute><TargetTrack /></ProtectedRoute>} />
               <Route path="/coming-soon" element={<ComingSoon />} />
               <Route path="/community" element={<ProtectedRoute><CommunityComingSoon /></ProtectedRoute>} />
+              <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
 
@@ -56,6 +61,12 @@ function App() {
                 </ProtectedRoute>
               } />
 
+              <Route path="/sheets/:sheetId" element={
+                <ProtectedRoute>
+                  <SheetDetail />
+                </ProtectedRoute>
+              } />
+
               <Route path="/start-interview" element={
                 <ProtectedRoute>
                   <StartInterview />
@@ -69,6 +80,12 @@ function App() {
               <Route path="/interview/feedback" element={
                 <ProtectedRoute>
                   <InterviewFeedback />
+                </ProtectedRoute>
+              } />
+
+              <Route path="/interview/result" element={
+                <ProtectedRoute>
+                  <InterviewResult />
                 </ProtectedRoute>
               } />
 

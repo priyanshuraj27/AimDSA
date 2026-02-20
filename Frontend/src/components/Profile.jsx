@@ -1,9 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AppHeader from './AppHeader';
+import api from '../services/api';
 
 const Profile = () => {
+  const { username } = useParams();
   const { user, logout } = useAuth();
   const [isDark, setIsDark] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
 
@@ -16,25 +18,69 @@ const Profile = () => {
     await logout();
   };
 
-  // Placeholder data – replace with API when available
-  const activePlans = [
-    { title: 'Blind 75 Track', subtitle: 'Fundamental Patterns', current: 56, total: 75, progress: 74 },
-    { title: 'System Design Mastery', subtitle: 'High Scalability', current: 12, total: 20, progress: 60 },
-  ];
-  const activityLog = [
-    { question: 'LRU Cache', plan: 'Blind 75', difficulty: 'Medium', difficultyClass: 'text-amber-500 border-amber-500/20', company: 'Google' },
-    { question: 'Merge K Sorted Lists', plan: 'Advanced DS', difficulty: 'Hard', difficultyClass: 'text-red-500 border-red-500/20', company: 'Amazon' },
-    { question: 'Valid Anagram', plan: 'Blind 75', difficulty: 'Easy', difficultyClass: 'text-emerald-500 border-emerald-500/20', company: 'Meta' },
-  ];
-  const interviewHistory = [
-    { date: 'Oct 24, 2023', company: 'Uber', outcome: 'Offered', outcomeClass: 'text-emerald-500 border-emerald-500/20' },
-    { date: 'Oct 12, 2023', company: 'Airbnb', outcome: 'Rejected', outcomeClass: 'text-slate-400 border-[#1f1f1f]' },
-  ];
-  const customSheets = [
-    { title: 'Graph Deep Dive', created: '2d ago', count: 18 },
-    { title: 'Recursion Blitz', created: '1w ago', count: 12 },
-    { title: 'Concurrency Set', created: '3w ago', count: 8 },
-  ];
+  const [activePlans, setActivePlans] = useState([]);
+  const [loadingPlans, setLoadingPlans] = useState(true);
+  const [activityLog, setActivityLog] = useState([]);
+  const [loadingActivity, setLoadingActivity] = useState(true);
+  const [interviewHistory, setInterviewHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      setLoadingPlans(true);
+      setLoadingActivity(true);
+      setLoadingHistory(true);
+      try {
+        const [customPlansRes, sheetsProgressRes, activityRes, interviewsRes] = await Promise.all([
+          api.getAllPlans(),
+          api.getUserSheetsProgress(),
+          api.getActivityLog(),
+          api.getInterviews()
+        ]);
+
+        const customPlans = (customPlansRes.data || []).map(plan => ({
+          id: plan._id,
+          title: plan.title,
+          subtitle: plan.description || 'Custom Strategy',
+          current: plan.completedTargets || 0,
+          total: plan.totalTargets || 0,
+          progress: plan.totalTargets > 0 ? Math.round((plan.completedTargets / plan.totalTargets) * 100) : 0,
+          type: 'custom',
+          link: `/plan/${plan.slug || plan._id}`
+        }));
+
+        const sheetPlans = (sheetsProgressRes.data || []).map(sheet => ({
+          id: sheet.id,
+          title: sheet.name,
+          subtitle: 'Popular Plan',
+          current: sheet.completedQuestions || 0,
+          total: sheet.totalQuestions || 0,
+          progress: sheet.progress || 0,
+          type: 'sheet',
+          link: `/sheets/${sheet.id}`
+        }));
+
+        setActivePlans([...customPlans, ...sheetPlans].sort((a, b) => b.progress - a.progress));
+        setActivityLog(activityRes.data || []);
+        setInterviewHistory(interviewsRes.data || []);
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+      } finally {
+        setLoadingPlans(false);
+        setLoadingActivity(false);
+        setLoadingHistory(false);
+      }
+    };
+
+    if (user) {
+      fetchDashboardData();
+    }
+  }, [user]);
+
+  const formatDate = (dateStr) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0a0a0a] text-slate-900 dark:text-slate-100 transition-colors duration-200 font-sans">
@@ -137,21 +183,42 @@ const Profile = () => {
                 </Link>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {activePlans.map((plan) => (
-                  <div key={plan.title} className="bg-white dark:bg-[#121212] p-5 border border-slate-200 dark:border-[#1f1f1f] rounded-xl">
-                    <div className="flex justify-between items-start mb-4">
-                      <div>
-                        <h4 className="font-bold text-sm text-slate-900 dark:text-white">{plan.title}</h4>
-                        <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold">{plan.subtitle}</p>
-                      </div>
-                      <span className="text-[10px] font-bold border border-[#1f1f1f] px-2 py-1 rounded dark:border-[#1f1f1f]">{plan.current}/{plan.total}</span>
-                    </div>
-                    <div className="h-1 bg-[#1f1f1f] mb-2 rounded overflow-hidden">
-                      <div className="h-full bg-white rounded" style={{ width: `${plan.progress}%` }} />
-                    </div>
-                    <p className="text-[9px] text-right text-slate-500 font-bold uppercase tracking-widest">{plan.progress}% Progress</p>
+                {loadingPlans ? (
+                  <div className="col-span-1 md:col-span-2 py-10 flex justify-center items-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1f1f1f]"></div>
                   </div>
-                ))}
+                ) : activePlans.length > 0 ? (
+                  activePlans.map((plan) => (
+                    <Link 
+                      to={plan.link} 
+                      key={plan.id} 
+                      className="bg-white dark:bg-[#121212] p-5 border border-slate-200 dark:border-[#1f1f1f] rounded-xl hover:border-white/20 transition-all group"
+                    >
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <h4 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-[#FBBF24] transition-colors">{plan.title}</h4>
+                            {plan.type === 'sheet' && (
+                                <span className="text-[8px] px-1.5 py-0.5 bg-white/5 border border-white/10 rounded uppercase tracking-tighter text-slate-500">Trending</span>
+                            )}
+                          </div>
+                          <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold line-clamp-1">{plan.subtitle}</p>
+                        </div>
+                        <span className="text-[10px] font-bold border border-[#1f1f1f] px-2 py-1 rounded dark:border-[#1f1f1f]">{plan.current}/{plan.total}</span>
+                      </div>
+                      <div className="h-1 bg-[#1f1f1f] mb-2 rounded overflow-hidden">
+                        <div className="h-full bg-white rounded transition-all duration-1000" style={{ width: `${plan.progress}%` }} />
+                      </div>
+                      <p className="text-[9px] text-right text-slate-500 font-bold uppercase tracking-widest">{plan.progress}% Progress</p>
+                    </Link>
+                  ))
+                ) : (
+                  <div className="col-span-1 md:col-span-2 py-10 bg-white dark:bg-[#121212] border border-dashed border-[#1f1f1f] rounded-xl text-center">
+                    <span className="material-symbols-outlined text-slate-700 text-3xl mb-2">dashboard_customize</span>
+                    <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">No active plans found</p>
+                    <Link to="/target-track" className="text-[10px] text-white hover:underline mt-2 inline-block">Start one now</Link>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -173,14 +240,28 @@ const Profile = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#1f1f1f]">
-                      {activityLog.map((row) => (
-                        <tr key={row.question} className="hover:bg-white/[0.01] transition-colors">
-                          <td className="px-6 py-4 text-xs font-semibold text-slate-900 dark:text-white">{row.question}</td>
-                          <td className="px-6 py-4"><span className="text-[10px] uppercase font-medium text-slate-400">{row.plan}</span></td>
-                          <td className="px-6 py-4"><span className={`text-[9px] font-bold uppercase border px-2 py-0.5 rounded ${row.difficultyClass}`}>{row.difficulty}</span></td>
-                          <td className="px-6 py-4"><span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">{row.company}</span></td>
+                      {loadingActivity ? (
+                        <tr>
+                          <td colSpan="4" className="px-6 py-10 text-center">
+                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-slate-500 mx-auto"></div>
+                          </td>
                         </tr>
-                      ))}
+                      ) : activityLog.length > 0 ? (
+                        activityLog.map((row) => (
+                          <tr key={row.id} className="hover:bg-white/[0.01] transition-colors">
+                            <td className="px-6 py-4 text-xs font-semibold text-slate-900 dark:text-white">{row.question}</td>
+                            <td className="px-6 py-4"><span className="text-[10px] uppercase font-medium text-slate-400">{row.plan}</span></td>
+                            <td className="px-6 py-4"><span className={`text-[9px] font-bold uppercase border px-2 py-0.5 rounded ${row.difficultyClass}`}>{row.difficulty}</span></td>
+                            <td className="px-6 py-4"><span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">{row.company}</span></td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="4" className="px-6 py-10 text-center">
+                            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">No activity found yet. Start solving!</p>
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -201,42 +282,40 @@ const Profile = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#1f1f1f]">
-                      {interviewHistory.map((row) => (
-                        <tr key={`${row.date}-${row.company}`} className="hover:bg-white/[0.01] transition-colors">
-                          <td className="px-6 py-4 text-xs text-slate-300">{row.date}</td>
-                          <td className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-200">{row.company}</td>
-                          <td className="px-6 py-4">
-                            <span className={`text-[9px] font-bold uppercase border px-2 py-0.5 rounded ${row.outcomeClass}`}>{row.outcome}</span>
+                      {loadingHistory ? (
+                        <tr>
+                          <td colSpan="3" className="px-6 py-10 text-center">
+                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-slate-500 mx-auto"></div>
                           </td>
                         </tr>
-                      ))}
+                      ) : interviewHistory.length > 0 ? (
+                        interviewHistory.map((row) => (
+                          <tr key={row._id} className="hover:bg-white/[0.01] transition-colors">
+                            <td className="px-6 py-4 text-xs text-slate-300">{formatDate(row.date)}</td>
+                            <td className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-200">{row.company}</td>
+                            <td className="px-6 py-4">
+                              <span className={`text-[9px] font-bold uppercase border px-2 py-0.5 rounded ${
+                                row.outcome === 'OFFERED' 
+                                  ? 'text-emerald-500 border-emerald-500/20 bg-emerald-500/5' 
+                                  : 'text-slate-400 border-[#1f1f1f] bg-slate-500/5'
+                              }`}>
+                                {row.outcome}
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="3" className="px-6 py-10 text-center">
+                            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">No interview history found yet.</p>
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
               </section>
 
-              {/* Custom Sheet Logs */}
-              <section>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">Custom Sheet Logs</h3>
-                </div>
-                <div className="bg-white dark:bg-[#121212] border border-slate-200 dark:border-[#1f1f1f] rounded-xl overflow-hidden">
-                  <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#1f1f1f]">
-                    {customSheets.map((sheet) => (
-                      <Link to="/target-track" key={sheet.title} className="p-5 hover:bg-white/[0.02] transition-colors block">
-                        <div className="flex items-center space-x-2 mb-2">
-                          <span className="material-symbols-outlined text-sm text-slate-500">description</span>
-                          <h5 className="text-xs font-bold uppercase tracking-wider text-slate-200">{sheet.title}</h5>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-[9px] text-slate-500 uppercase">Created: {sheet.created}</span>
-                          <span className="text-[10px] font-bold text-slate-300">{sheet.count} Qs</span>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </section>
             </div>
           </div>
         </div>

@@ -17,60 +17,38 @@ const QuestionList = () => {
 
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState('all');
+  const [selectedTopic, setSelectedTopic] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [completedQuestions, setCompletedQuestions] = useState(new Set());
   const [hideSolved, setHideSolved] = useState(false);
   const [hideTags, setHideTags] = useState(false);
-  
-  // Pagination State
-  const [page, setPage] = useState(1);
-  const [limit] = useState(20);
-  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
-  const [difficultyStats, setDifficultyStats] = useState({ Easy: 0, Medium: 0, Hard: 0 });
 
-  // Mapped to API values
-  const periods = [
-    { value: 'all', label: 'All Time' },
-    { value: '6-months', label: 'Last 6 Months' },
-    { value: '1-year', label: 'Last Year' }, 
-  ];
+  // Pagination State - now client-side
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 20;
 
   useEffect(() => {
     document.title = `${formatCompanyName(company)} - PrepFlow`;
   }, [company]);
 
+  // Reset to page 1 whenever any filter changes
+  useEffect(() => { setPage(1); }, [selectedDifficulty, selectedTopic, searchTerm, hideSolved]);
+
   useEffect(() => {
     fetchData();
-  }, [company, selectedPeriod, selectedDifficulty, searchTerm, page]); // Trigger on page change
+  }, [company]);
 
   const fetchData = async () => {
     setLoading(true);
     try {
       const [questionsRes, statusRes] = await Promise.all([
-        api.getQuestionsByCompany(company, {
-          difficulty: selectedDifficulty,
-          timePeriod: selectedPeriod === '1-year' ? '12-months' : selectedPeriod, 
-          search: searchTerm,
-          page,
-          limit
-        }),
+        api.getQuestionsByCompany(company, { limit: 1000 }),
         api.getUserQuestionStatuses(company)
       ]);
-      
-      // Backend now returns { questions, pagination, difficultyStats }
-      if (questionsRes.data.pagination) {
-          setQuestions(questionsRes.data.questions);
-          setPagination(questionsRes.data.pagination);
-          if (questionsRes.data.difficultyStats) {
-             setDifficultyStats(questionsRes.data.difficultyStats);
-          }
-      } else {
-          // Fallback for old API response structure if needed
-          setQuestions(questionsRes.data);
-      }
-      
+
+      const qs = questionsRes.data.questions || questionsRes.data || [];
+      setQuestions(qs);
       setCompletedQuestions(new Set(Object.keys(statusRes.data)));
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -97,20 +75,37 @@ const QuestionList = () => {
   };
 
   const selectRandomQuestion = () => {
-    const incompleteQuestions = questions.filter(
+    const incompleteQuestions = filteredQuestions.filter(
       q => !completedQuestions.has(q.questionId)
     );
-
     if (incompleteQuestions.length === 0) {
-      alert(completedQuestions.size === questions.length 
-        ? 'All questions in this view are completed!' 
-        : 'No incomplete questions found.');
+      alert('No incomplete questions found.');
       return;
     }
-
     const randomQuestion = incompleteQuestions[Math.floor(Math.random() * incompleteQuestions.length)];
     window.open(randomQuestion.url, '_blank');
   };
+
+  // Derive unique topics
+  const allTopics = [...new Set(questions.flatMap(q => q.topic || []))].sort();
+
+  // Apply all filters client-side
+  const filteredQuestions = questions
+    .filter(q => !hideSolved || !completedQuestions.has(q.questionId))
+    .filter(q => selectedDifficulty === 'all' || q.difficulty === selectedDifficulty)
+    .filter(q => selectedTopic === 'all' || (q.topic || []).includes(selectedTopic))
+    .filter(q => q.title.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  // Difficulty stats from filtered set
+  const difficultyStats = {
+    Easy:   filteredQuestions.filter(q => q.difficulty === 'Easy').length,
+    Medium: filteredQuestions.filter(q => q.difficulty === 'Medium').length,
+    Hard:   filteredQuestions.filter(q => q.difficulty === 'Hard').length,
+  };
+
+  // Client-side pagination
+  const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
+  const pagedQuestions = filteredQuestions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div className="bg-[#F9FAFB] dark:bg-[#0B0B0B] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 font-sans">
@@ -161,14 +156,20 @@ const QuestionList = () => {
               />
             </div>
             
-            {/* Time Period */}
-            <select 
-              className="bg-slate-100 dark:bg-zinc-900 border-none rounded-lg px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#FBBF24]/50 outline-none cursor-pointer text-slate-900 dark:text-slate-100"
-              value={selectedPeriod}
-              onChange={(e) => setSelectedPeriod(e.target.value)}
-            >
-              {periods.map(p => <option key={p.value} value={p.value} className="dark:bg-zinc-900">{p.label}</option>)}
-            </select>
+            {/* Topic Dropdown */}
+            <div className="relative">
+              <select
+                className="appearance-none bg-slate-100 dark:bg-zinc-900 border-none rounded-lg pl-4 pr-9 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[#FBBF24]/50 outline-none cursor-pointer text-slate-900 dark:text-slate-100"
+                value={selectedTopic}
+                onChange={(e) => setSelectedTopic(e.target.value)}
+              >
+                <option value="all" className="dark:bg-zinc-900">All Topics</option>
+                {allTopics.map(t => (
+                  <option key={t} value={t} className="dark:bg-zinc-900">{t}</option>
+                ))}
+              </select>
+              <span className="material-icons-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">expand_more</span>
+            </div>
 
             {/* Difficulty Tabs */}
             <div className="inline-flex p-1 bg-slate-100 dark:bg-zinc-900 rounded-lg">
@@ -222,7 +223,7 @@ const QuestionList = () => {
               onClick={selectRandomQuestion}
               className="flex items-center gap-2 bg-[#FBBF24] text-slate-900 px-6 py-2.5 rounded-lg font-bold shadow-lg shadow-[#FBBF24]/20 hover:scale-[1.02] active:scale-95 transition-all"
             >
-              <span>Pick Random</span>
+              <span>Random</span>
               <span className="material-icons-outlined text-lg">casino</span>
             </button>
           </div>
@@ -241,12 +242,10 @@ const QuestionList = () => {
           {/* List Items */}
           {loading ? (
              <Loading message="Loading questions..." />
-          ) : questions.length === 0 ? (
+          ) : pagedQuestions.length === 0 ? (
              <div className="text-center py-20 text-slate-500">No questions found matching criteria.</div>
           ) : (
-            questions
-              .filter(q => !hideSolved || !completedQuestions.has(q.questionId))
-              .map((q) => {
+            pagedQuestions.map((q) => {
                 const isCompleted = completedQuestions.has(q.questionId);
                 let diffClass = '';
                 let bgClass = '';
@@ -350,7 +349,7 @@ const QuestionList = () => {
         {/* Footer */}
         <div className="mt-12 flex items-center justify-between">
            <p className="text-sm text-slate-500 dark:text-slate-400">
-             Showing {questions.length > 0 ? (page - 1) * limit + 1 : 0} to {Math.min(page * limit, pagination.total)} of {pagination.total} questions
+             Showing {filteredQuestions.length > 0 ? (page - 1) * PAGE_SIZE + 1 : 0}–{Math.min(page * PAGE_SIZE, filteredQuestions.length)} of {filteredQuestions.length} questions
            </p>
            
            {/* Pagination Controls */}
@@ -365,7 +364,7 @@ const QuestionList = () => {
              
              <div className="flex gap-1">
                {(() => {
-                 const totalPages = pagination.totalPages;
+                 const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
                  const maxVisible = 5; // Total buttons we want to show roughly
                  let pages = [];
 
@@ -423,8 +422,8 @@ const QuestionList = () => {
              </div>
 
              <button 
-               onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
-               disabled={page === pagination.totalPages || pagination.totalPages === 0}
+               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+               disabled={page === totalPages || totalPages === 0}
                className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-slate-500 dark:text-slate-400"
              >
                <span className="material-icons-outlined">chevron_right</span>
