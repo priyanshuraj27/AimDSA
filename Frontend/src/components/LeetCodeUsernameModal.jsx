@@ -35,7 +35,7 @@ const LeetCodeUsernameModal = ({ isOpen, onClose, onSubmit, isLoading }) => {
       // Check if bio contains AIMDSA (case-insensitive)
       const bio = response.data?.profile?.aboutMe || '';
       if (!bio.toLowerCase().includes('aimdsa')) {
-        setError('Please add "AIMDSA" to your LeetCode bio to verify ownership. Go to leetcode.com → Profile → Edit Profile → About Me');
+        setError('Please add "AIMDSA" to your LeetCode bio to verify ownership. Go to leetcode.com → Profile → Edit Profile → Readme');
         setVerifyingBio(false);
         return;
       }
@@ -90,7 +90,7 @@ const LeetCodeUsernameModal = ({ isOpen, onClose, onSubmit, isLoading }) => {
             <div>
               <p className="text-xs text-slate-300 leading-relaxed mb-2">
                 <strong>Step 1:</strong> Add <span className="text-[#facc15] font-mono font-bold">AIMDSA</span> to your LeetCode bio<br />
-                <span className="text-slate-500 text-[10px]">LeetCode → Profile → Edit Profile → About Me</span>
+                <span className="text-slate-500 text-[10px]">LeetCode → Profile → Edit Profile → Readme</span>
               </p>
               <p className="text-xs text-slate-300 leading-relaxed">
                 <strong>Step 2:</strong> Enter your username below<br />

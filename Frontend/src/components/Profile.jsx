@@ -24,6 +24,11 @@ const Profile = () => {
   const [loadingActivity, setLoadingActivity] = useState(true);
   const [interviewHistory, setInterviewHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const [backendUser, setBackendUser] = useState(null);
+  const [editingLeetcode, setEditingLeetcode] = useState(false);
+  const [leetcodeInput, setLeetcodeInput] = useState('');
+  const [leetcodeSaving, setLeetcodeSaving] = useState(false);
+  const [leetcodeError, setLeetcodeError] = useState('');
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -31,14 +36,16 @@ const Profile = () => {
       setLoadingActivity(true);
       setLoadingHistory(true);
       try {
-        const [customPlansRes, sheetsProgressRes, activityRes, interviewsRes] = await Promise.all([
+        const [currentUserRes, customPlansRes, activityRes, interviewsRes] = await Promise.all([
+          api.getCurrentUser(),
           api.getAllPlans(),
-          api.getUserSheetsProgress(),
           api.getActivityLog(),
           api.getInterviews()
         ]);
 
-        const customPlans = (customPlansRes.data || []).map(plan => ({
+        if (currentUserRes?.data) setBackendUser(currentUserRes.data);
+
+        const userPlans = (customPlansRes.data || []).map(plan => ({
           id: plan._id,
           title: plan.title,
           subtitle: plan.description || 'Custom Strategy',
@@ -49,18 +56,7 @@ const Profile = () => {
           link: `/plan/${plan.slug || plan._id}`
         }));
 
-        const sheetPlans = (sheetsProgressRes.data || []).map(sheet => ({
-          id: sheet.id,
-          title: sheet.name,
-          subtitle: 'Popular Plan',
-          current: sheet.completedQuestions || 0,
-          total: sheet.totalQuestions || 0,
-          progress: sheet.progress || 0,
-          type: 'sheet',
-          link: `/sheets/${sheet.id}`
-        }));
-
-        setActivePlans([...customPlans, ...sheetPlans].sort((a, b) => b.progress - a.progress));
+        setActivePlans(userPlans.sort((a, b) => b.progress - a.progress));
         setActivityLog(activityRes.data || []);
         setInterviewHistory(interviewsRes.data || []);
       } catch (error) {
@@ -80,6 +76,56 @@ const Profile = () => {
   const formatDate = (dateStr) => {
     const d = new Date(dateStr);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const handleLeetcodeSave = async () => {
+    const value = (leetcodeInput || '').trim();
+    const usernameRegex = /^[a-zA-Z0-9_-]+$/;
+    if (!value) {
+      setLeetcodeError('LeetCode username is required');
+      return;
+    }
+    if (!usernameRegex.test(value)) {
+      setLeetcodeError('Username can only contain letters, numbers, hyphens, and underscores');
+      return;
+    }
+    setLeetcodeError('');
+    setLeetcodeSaving(true);
+    try {
+      // Verify LeetCode user exists and has AIMDSA in bio (same as Start Interview)
+      const profileRes = await api.getLeetCodeProfile(value);
+      if (!profileRes.success) {
+        setLeetcodeError('LeetCode user not found. Please check your username.');
+        setLeetcodeSaving(false);
+        return;
+      }
+      const bio = profileRes.data?.profile?.aboutMe || '';
+      if (!bio.toLowerCase().includes('aimdsa')) {
+        setLeetcodeError('Please add "AIMDSA" to your LeetCode bio to verify ownership. Go to leetcode.com → Profile → Edit Profile → Readme');
+        setLeetcodeSaving(false);
+        return;
+      }
+      const res = await api.updateLeetcodeUsername(value);
+      if (res?.data) setBackendUser(res.data);
+      setEditingLeetcode(false);
+      setLeetcodeInput('');
+    } catch (err) {
+      setLeetcodeError(err.message || 'Failed to verify or update. Please try again.');
+    } finally {
+      setLeetcodeSaving(false);
+    }
+  };
+
+  const startEditLeetcode = () => {
+    setLeetcodeInput(backendUser?.leetcodeUsername || '');
+    setLeetcodeError('');
+    setEditingLeetcode(true);
+  };
+
+  const cancelEditLeetcode = () => {
+    setEditingLeetcode(false);
+    setLeetcodeInput('');
+    setLeetcodeError('');
   };
 
   // Skill score (0–100): blend of interview performance and plan/sheet progress
@@ -126,6 +172,52 @@ const Profile = () => {
                 <div className="w-full p-3 bg-slate-50 dark:bg-[#0a0a0a]/50 rounded-lg border border-slate-100 dark:border-[#1f1f1f]">
                   <span className="block text-xl font-bold text-white">{skillScore}</span>
                   <span className="text-[9px] uppercase font-semibold text-slate-500 tracking-wider">Skill Score</span>
+                </div>
+                <div className="w-full mt-4 pt-4 border-t border-slate-100 dark:border-[#1f1f1f]">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-[9px] uppercase font-semibold text-slate-500 tracking-wider">LeetCode ID</span>
+                    {!editingLeetcode ? (
+                      <button
+                        type="button"
+                        onClick={startEditLeetcode}
+                        className="text-[9px] uppercase font-bold text-white hover:underline"
+                      >
+                        Change
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <button type="button" onClick={handleLeetcodeSave} disabled={leetcodeSaving} className="text-[9px] uppercase font-bold text-white hover:underline disabled:opacity-50">Save</button>
+                        <span className="text-slate-600">|</span>
+                        <button type="button" onClick={cancelEditLeetcode} disabled={leetcodeSaving} className="text-[9px] uppercase font-bold text-slate-400 hover:text-white disabled:opacity-50">Cancel</button>
+                      </div>
+                    )}
+                  </div>
+                  {editingLeetcode ? (
+                    <div>
+                      <input
+                        type="text"
+                        value={leetcodeInput}
+                        onChange={(e) => setLeetcodeInput(e.target.value)}
+                        placeholder="e.g. john_doe"
+                        className="w-full bg-[#0a0a0a] border border-white/10 px-3 py-2 text-sm text-white placeholder-slate-500 rounded focus:ring-1 focus:ring-[#FBBF24] focus:border-[#FBBF24] outline-none"
+                        autoFocus
+                      />
+                      <p className="mt-2 text-[9px] text-slate-500">
+                        Add <span className="font-mono font-bold text-[#FBBF24]">AIMDSA</span> to your LeetCode bio (Profile → Edit Profile → Readme) to verify.
+                      </p>
+                      {leetcodeError && <p className="mt-1 text-[10px] text-red-400">{leetcodeError}</p>}
+                    </div>
+                  ) : (
+                    <p className="text-sm font-medium text-slate-200 truncate">
+                      {backendUser?.leetcodeUsername ? (
+                        <a href={`https://leetcode.com/u/${backendUser.leetcodeUsername}/`} target="_blank" rel="noopener noreferrer" className="text-[#FBBF24] hover:underline">
+                          {backendUser.leetcodeUsername}
+                        </a>
+                      ) : (
+                        <span className="text-slate-500">Not set</span>
+                      )}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -190,9 +282,6 @@ const Profile = () => {
                         <div>
                           <div className="flex items-center gap-2 mb-1">
                             <h4 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-[#FBBF24] transition-colors">{plan.title}</h4>
-                            {plan.type === 'sheet' && (
-                                <span className="text-[8px] px-1.5 py-0.5 bg-white/5 border border-white/10 rounded uppercase tracking-tighter text-slate-500">Trending</span>
-                            )}
                           </div>
                           <p className="text-[9px] text-slate-500 uppercase tracking-widest font-bold line-clamp-1">{plan.subtitle}</p>
                         </div>

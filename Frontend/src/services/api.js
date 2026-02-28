@@ -126,6 +126,12 @@ class ApiService {
         return response;
     }
 
+    async updateLeetcodeUsername(leetcodeUsername) {
+        return await this.request('/users/leetcode-username', {
+            method: 'PATCH',
+            body: JSON.stringify({ leetcodeUsername }),
+        });
+    }
 
     // Question APIs
     async getAllCompanies() {

@@ -11,7 +11,7 @@ const TargetTrack = () => {
     const { planName } = useParams();
     const { companies: allCompanySlugs, getCompanies, loading: dataLoading } = useData();
 
-    // UI States: 'options', 'create', 'view'
+    // UI States: 'options', 'create', 'view', 'recommended'
     const [view, setView] = useState('options');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -35,6 +35,37 @@ const TargetTrack = () => {
 
     const POPULAR_COMPANIES = ['google', 'amazon', 'facebook', 'microsoft', 'apple', 'netflix', 'uber', 'airbnb'];
 
+    const RECOMMENDED_PLANS = [
+        { title: 'Google Interview Prep', company: 'google', companyLabel: 'Google', questionCount: 25 },
+        { title: 'Amazon Interview Prep', company: 'amazon', companyLabel: 'Amazon', questionCount: 25 },
+        { title: 'Microsoft Interview Prep', company: 'microsoft', companyLabel: 'Microsoft', questionCount: 25 },
+        { title: 'Apple Interview Prep', company: 'apple', companyLabel: 'Apple', questionCount: 25 },
+        { title: 'Meta Interview Prep', company: 'facebook', companyLabel: 'Meta', questionCount: 25 },
+    ];
+
+    const [addingPlanCompany, setAddingPlanCompany] = useState(null);
+
+    const addRecommendedPlan = async (plan) => {
+        setAddingPlanCompany(plan.company);
+        setError(null);
+        try {
+            const res = await api.createPlan({
+                title: plan.title,
+                companies: [plan.company],
+                totalQuestions: plan.questionCount,
+            });
+            const created = res.data?.plan;
+            if (created?.slug) {
+                await fetchPlans();
+                navigate(`/plan/${created.slug}`);
+            }
+        } catch (err) {
+            setError(err.message || 'Failed to add plan');
+        } finally {
+            setAddingPlanCompany(null);
+        }
+    };
+
     useEffect(() => {
         getCompanies();
         fetchSheets();
@@ -52,7 +83,7 @@ const TargetTrack = () => {
                 handleViewPlan(planName);
             }
         } else {
-            if (view !== 'create') {
+            if (view !== 'create' && view !== 'recommended') {
                 setView('options');
             }
             setActivePlan(null);
@@ -216,6 +247,75 @@ const TargetTrack = () => {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // RECOMMENDED PLANS VIEW — separate page; clicking a plan adds it to My Plans
+    // ─────────────────────────────────────────────────────────────────────────
+    if (view === 'recommended') {
+        const recIconColors = [
+            { bg: 'bg-blue-500/10', text: 'text-blue-400' },
+            { bg: 'bg-orange-500/10', text: 'text-orange-400' },
+            { bg: 'bg-teal-500/10', text: 'text-teal-400' },
+            { bg: 'bg-slate-500/10', text: 'text-slate-400' },
+            { bg: 'bg-indigo-500/10', text: 'text-indigo-400' },
+        ];
+        return (
+            <div className="min-h-screen bg-[#050505] text-white flex flex-col font-sans">
+                <AppHeader />
+                <div className="flex-1 flex flex-col items-center py-12 px-4 sm:px-8">
+                    <div className="w-full max-w-6xl flex flex-col gap-8">
+                        {error && (
+                            <div className="bg-red-500/10 border border-red-500/20 text-red-500 px-6 py-4 rounded-xl text-sm font-semibold flex items-center justify-between">
+                                <div className="flex items-center"><span className="material-symbols-outlined mr-3 text-xl">error</span>{error}</div>
+                                <button onClick={() => setError(null)} className="material-symbols-outlined text-red-500 hover:text-white">close</button>
+                            </div>
+                        )}
+                        <button
+                            onClick={() => setView('options')}
+                            className="inline-flex items-center text-sm font-medium text-[#737373] hover:text-white transition-colors mb-2 group"
+                        >
+                            <span className="material-symbols-outlined text-base mr-1 group-hover:-translate-x-1 transition-transform">arrow_back</span>
+                            Back to Plans
+                        </button>
+                        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white">Recommended Plans</h1>
+                        <p className="text-[#737373] text-lg">Add a company interview prep plan to your list. One click adds it to My Plans.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                            {RECOMMENDED_PLANS.map((plan, idx) => {
+                                const color = recIconColors[idx % recIconColors.length];
+                                const isAdding = addingPlanCompany === plan.company;
+                                return (
+                                    <div
+                                        key={plan.company}
+                                        onClick={() => !isAdding && addRecommendedPlan(plan)}
+                                        className="group rounded-xl border border-white/10 bg-[#111111] hover:border-[#facc15]/40 transition-all p-5 flex flex-col gap-3 cursor-pointer"
+                                    >
+                                        <div className={`${color.bg} ${color.text} w-10 h-10 rounded-lg flex items-center justify-center`}>
+                                            <span className="material-symbols-outlined text-xl">business_center</span>
+                                        </div>
+                                        <h3 className="text-base font-bold text-white group-hover:text-[#facc15] transition-colors">{plan.companyLabel} Interview Prep</h3>
+                                        <p className="text-sm text-[#6b7280]">{plan.questionCount} questions</p>
+                                        <div className="flex items-center gap-2 text-[#facc15] text-xs font-semibold mt-auto pt-2">
+                                            {isAdding ? (
+                                                <>
+                                                    <div className="w-3.5 h-3.5 border-2 border-[#facc15]/30 border-t-[#facc15] rounded-full animate-spin" />
+                                                    <span>Adding...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span>Add to My Plans</span>
+                                                    <span className="material-symbols-outlined text-sm group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // OPTIONS VIEW — standalone layout, pixel-perfect match to the mockup
     // ─────────────────────────────────────────────────────────────────────────
     if (view === 'options') {
@@ -278,9 +378,9 @@ const TargetTrack = () => {
                                     </div>
                                 </div>
 
-                                {/* Recommended Tracks */}
+                                {/* Recommended Tracks — go to recommended plans page */}
                                 <div
-                                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                                    onClick={() => setView('recommended')}
                                     className="group relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-6 flex flex-col justify-between h-[220px] transition-all duration-300 hover:border-white/20 cursor-pointer"
                                 >
                                     <div className="absolute bottom-0 left-0 w-40 h-40 bg-white/3 rounded-full blur-3xl -ml-8 -mb-8 pointer-events-none" />
