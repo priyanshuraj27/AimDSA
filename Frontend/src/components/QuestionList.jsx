@@ -36,26 +36,6 @@ const QuestionList = ({
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
 
-  const displayTitle = isPlanMode ? planTitle : (company ? formatCompanyName(company) : '');
-  const effectiveQuestions = isPlanMode ? planQuestions : questions;
-  const effectiveCompleted = isPlanMode ? (planCompletedQuestions || new Set()) : completedQuestions;
-  const effectiveToggle = isPlanMode ? (onPlanToggleStatus || (() => {})) : toggleQuestionStatus;
-
-  useEffect(() => {
-    document.title = displayTitle ? `${displayTitle} - PrepFlow` : 'PrepFlow';
-  }, [displayTitle]);
-
-  // Reset to page 1 whenever any filter changes
-  useEffect(() => { setPage(1); }, [selectedDifficulty, selectedTopic, searchTerm, hideSolved]);
-
-  useEffect(() => {
-    if (isPlanMode) {
-      setLoading(false);
-      return;
-    }
-    fetchData();
-  }, [company, isPlanMode]);
-
   const fetchData = async () => {
     if (!company) return;
     setLoading(true);
@@ -89,6 +69,26 @@ const QuestionList = ({
       console.error('Error toggling status:', error);
     }
   };
+
+  const displayTitle = isPlanMode ? planTitle : (company ? formatCompanyName(company) : '');
+  const effectiveQuestions = isPlanMode ? planQuestions : questions;
+  const effectiveCompleted = isPlanMode ? (planCompletedQuestions || new Set()) : completedQuestions;
+  const effectiveToggle = isPlanMode ? (onPlanToggleStatus || (() => {})) : toggleQuestionStatus;
+
+  useEffect(() => {
+    document.title = displayTitle ? `${displayTitle} - PrepFlow` : 'PrepFlow';
+  }, [displayTitle]);
+
+  // Reset to page 1 whenever any filter changes
+  useEffect(() => { setPage(1); }, [selectedDifficulty, selectedTopic, searchTerm, hideSolved]);
+
+  useEffect(() => {
+    if (isPlanMode) {
+      setLoading(false);
+      return;
+    }
+    fetchData();
+  }, [company, isPlanMode]);
 
   const selectRandomQuestion = () => {
     const incompleteQuestions = filteredQuestions.filter(
