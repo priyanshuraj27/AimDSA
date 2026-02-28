@@ -19,7 +19,7 @@ const Terms = () => {
             <span className="w-1 h-1 rounded-full bg-white/40 animate-pulse"></span>
             <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-slate-500">Legal</span>
           </div>
-          <h1 className="text-5xl font-light text-white mb-4 italic">Terms of <span className="font-semibold not-italic text-white">Service</span></h1>
+          <h1 className="text-5xl font-light text-white mb-4">Terms of <span className="font-semibold text-white">Service</span></h1>
           <p className="text-slate-500 text-sm uppercase tracking-[0.3em]">Agreement for usage of AIMDSA</p>
         </header>
 

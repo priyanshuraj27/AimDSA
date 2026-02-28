@@ -305,6 +305,17 @@ class ApiService {
     async getInterviews() {
         return await this.request('/interviews');
     }
+
+    async getInterview(id) {
+        return await this.request(`/interviews/${id}`);
+    }
+
+    async updateInterview(id, data) {
+        return await this.request(`/interviews/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(data)
+        });
+    }
 }
 
 export default new ApiService();

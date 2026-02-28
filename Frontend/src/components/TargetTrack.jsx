@@ -4,6 +4,7 @@ import { useData } from '../context/DataContext';
 import api from '../services/api';
 import Loading from './Loading';
 import AppHeader from './AppHeader';
+import QuestionList from './QuestionList';
 
 const TargetTrack = () => {
     const navigate = useNavigate();
@@ -36,7 +37,6 @@ const TargetTrack = () => {
 
     useEffect(() => {
         getCompanies();
-        fetchPlans();
         fetchSheets();
     }, [getCompanies]);
 
@@ -56,6 +56,7 @@ const TargetTrack = () => {
                 setView('options');
             }
             setActivePlan(null);
+            fetchPlans(); // Refresh plan list and progress when returning to target-track
         }
     }, [planName]);
 
@@ -74,10 +75,16 @@ const TargetTrack = () => {
 
     const fetchSheets = async () => {
         try {
-            const res = await api.getAllSheets();
+            const res = await api.getUserSheetsProgress();
             setSheets(res.data || []);
         } catch (err) {
             console.error("Failed to fetch sheets:", err);
+            try {
+                const fallback = await api.getAllSheets();
+                setSheets((fallback.data || []).map(s => ({ ...s, progress: 0, completedQuestions: 0, totalQuestions: s.questionCount || 0 })));
+            } catch (e) {
+                setSheets([]);
+            }
         }
     };
 
@@ -175,6 +182,39 @@ const TargetTrack = () => {
 
     if ((dataLoading && view === 'options') || (loading && !activePlan)) return <Loading fullScreen message="Loading TargetTrack..." />;
 
+    // Plan view: render exactly like QuestionList page (same layout, no changes)
+    if (view === 'view' && activePlan) {
+        const targets = activePlan.targets || [];
+        const planQuestions = targets.map((t) => {
+            const q = t.question;
+            let acceptanceRate = 'N/A';
+            if (q?.companies?.length) {
+                const matched = activePlan.companies?.length
+                    ? q.companies.find((c) => activePlan.companies.includes(c.name))
+                    : q.companies[0];
+                acceptanceRate = matched?.acceptanceRate ?? 'N/A';
+            }
+            return {
+                questionId: q?.questionId || q?._id?.toString(),
+                title: t.title || q?.title || 'Unknown',
+                difficulty: q?.difficulty || 'Medium',
+                url: q?.url || '#',
+                topic: Array.isArray(q?.topic) ? q.topic : [],
+                acceptanceRate
+            };
+        });
+        return (
+            <QuestionList
+                planTitle={activePlan.title}
+                planQuestions={planQuestions}
+                backHref="/target-track"
+                backLabel="Back to Plans"
+                planCompletedQuestions={completedQuestions}
+                onPlanToggleStatus={(questionId) => toggleQuestionStatus(questionId, activePlan.companies)}
+            />
+        );
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // OPTIONS VIEW — standalone layout, pixel-perfect match to the mockup
     // ─────────────────────────────────────────────────────────────────────────
@@ -271,7 +311,9 @@ const TargetTrack = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {plans.slice(0, 2).map((p, idx) => {
                                     const color = iconColors[idx % iconColors.length];
-                                    const isFirst = idx === 0;
+                                    const total = p.totalTargets || 0;
+                                    const completed = p.completedTargets || 0;
+                                    const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0;
                                     return (
                                         <div
                                             key={p._id}
@@ -282,9 +324,6 @@ const TargetTrack = () => {
                                                 <div className={`${color.bg} ${color.text} p-2 rounded-lg`}>
                                                     <span className="material-symbols-outlined text-xl">{color.icon}</span>
                                                 </div>
-                                                <span className={`px-2 py-1 rounded text-xs font-semibold border ${isFirst ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'}`}>
-                                                    {isFirst ? 'Active' : 'Paused'}
-                                                </span>
                                             </div>
                                             <div>
                                                 <h3 className="text-base font-bold text-white mb-1 group-hover:text-[#facc15] transition-colors">{p.title}</h3>
@@ -293,10 +332,10 @@ const TargetTrack = () => {
                                             <div>
                                                 <div className="flex justify-between text-xs text-[#6b7280] mb-2">
                                                     <span>Progress</span>
-                                                    <span className="text-white">{isFirst ? '0%' : '0%'}</span>
+                                                    <span className="text-white">{progressPct}%</span>
                                                 </div>
                                                 <div className="w-full bg-white/10 rounded-full h-1 overflow-hidden">
-                                                    <div className="bg-[#facc15] h-1 rounded-full" style={{ width: '0%' }} />
+                                                    <div className="bg-[#facc15] h-1 rounded-full transition-all duration-300" style={{ width: `${progressPct}%` }} />
                                                 </div>
                                             </div>
                                         </div>
@@ -354,9 +393,17 @@ const TargetTrack = () => {
                                                 </div>
                                                 <h3 className="text-base font-bold text-white leading-snug group-hover:text-[#facc15] transition-colors">{sheet.name}</h3>
                                                 <p className="text-sm text-[#6b7280] mt-1 line-clamp-2 leading-relaxed">{sheet.description}</p>
-                                                <div className="mt-auto pt-4 flex items-center text-xs text-[#6b7280] gap-1">
-                                                    <span className="material-symbols-outlined text-sm">checklist</span>
-                                                    <span>{(sheet.questionCount || 0).toLocaleString()} questions</span>
+                                                <div className="mt-auto pt-4 space-y-2">
+                                                    <div className="flex justify-between text-xs text-[#6b7280]">
+                                                        <span className="flex items-center gap-1">
+                                                            <span className="material-symbols-outlined text-sm">checklist</span>
+                                                            <span>{(sheet.questionCount || sheet.totalQuestions || 0).toLocaleString()} questions</span>
+                                                        </span>
+                                                        <span className="text-white font-semibold">{sheet.progress ?? 0}%</span>
+                                                    </div>
+                                                    <div className="w-full bg-white/10 rounded-full h-1 overflow-hidden">
+                                                        <div className="bg-[#facc15] h-1 rounded-full transition-all duration-300" style={{ width: `${sheet.progress ?? 0}%` }} />
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -556,134 +603,6 @@ const TargetTrack = () => {
                             </div>
                         )}
 
-                        {/* ── VIEW PLAN ── */}
-                        {view === 'view' && activePlan && (
-                            <div className="animate-fade-in bg-[#141414]/40 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 lg:p-10">
-                                {/* Controls */}
-                                <div className="flex flex-col xl:flex-row xl:items-center gap-4 mb-8">
-                                    <div className="relative flex-grow max-w-md">
-                                        <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500">search</span>
-                                        <input
-                                            className="w-full pl-12 pr-4 py-3 bg-black/40 border border-[#1f1f1f] focus:border-[#facc15] rounded-2xl text-white placeholder:text-neutral-600 outline-none transition-all"
-                                            placeholder="Search in plan..."
-                                            type="text"
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="flex items-center gap-6">
-                                        <div className="flex items-center gap-3">
-                                            <span className="text-sm font-medium text-[#737373]">Hide Solved</span>
-                                            <label className="relative inline-flex items-center cursor-pointer">
-                                                <input type="checkbox" className="sr-only peer" checked={hideSolved} onChange={() => setHideSolved(!hideSolved)} />
-                                                <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#facc15] border border-white/10" />
-                                            </label>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <span className="text-sm font-medium text-[#737373]">Hide Tags</span>
-                                            <label className="relative inline-flex items-center cursor-pointer">
-                                                <input type="checkbox" className="sr-only peer" checked={hideTags} onChange={() => setHideTags(!hideTags)} />
-                                                <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#facc15] border border-white/10" />
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Questions List */}
-                                <div className="space-y-1">
-                                    <div className="hidden md:grid grid-cols-12 px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[#737373] border-b border-white/10">
-                                        <div className="col-span-1">Status</div>
-                                        <div className="col-span-7">Question</div>
-                                        <div className="col-span-2 text-center">Difficulty</div>
-                                        <div className="col-span-2 text-right">Acceptance</div>
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        {activePlan.targets
-                                            ?.filter(t => t.title?.toLowerCase().includes(searchTerm.toLowerCase()))
-                                            .filter(t => !hideSolved || (t.question?.questionId && !completedQuestions.has(t.question.questionId)))
-                                            .map((target, idx) => {
-                                                const diff = target.question?.difficulty || 'Medium';
-                                                const qId = target.question?.questionId;
-                                                const isCompleted = qId ? completedQuestions.has(qId) : false;
-
-                                                let acceptanceRate = 'N/A';
-                                                if (target.question?.companies) {
-                                                    const matchedCompany = target.question.companies.find(c => activePlan.companies.includes(c.name));
-                                                    acceptanceRate = matchedCompany
-                                                        ? matchedCompany.acceptanceRate
-                                                        : (target.question.companies[0]?.acceptanceRate || 'N/A');
-                                                }
-
-                                                const diffStyles = {
-                                                    Easy:   { cls: 'text-teal-400 border-teal-500/20',   bg: 'bg-teal-500/10',   cbg: 'bg-teal-500/10',   cico: 'text-teal-500' },
-                                                    Medium: { cls: 'text-yellow-500 border-yellow-500/20', bg: 'bg-yellow-500/10', cbg: 'bg-yellow-500/10', cico: 'text-yellow-500' },
-                                                    Hard:   { cls: 'text-rose-400 border-rose-500/20',   bg: 'bg-rose-500/10',   cbg: 'bg-rose-500/10',   cico: 'text-rose-500' },
-                                                };
-                                                const s = diffStyles[diff] || diffStyles.Medium;
-
-                                                return (
-                                                    <div
-                                                        key={target._id}
-                                                        className="grid grid-cols-1 md:grid-cols-12 items-center px-4 py-4 rounded-2xl hover:bg-white/5 transition-colors group cursor-pointer border border-transparent hover:border-white/5"
-                                                        onClick={() => target.question?.url && window.open(target.question.url, '_blank')}
-                                                    >
-                                                        <div className="hidden md:flex col-span-1 items-center">
-                                                            <div
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    if (qId) toggleQuestionStatus(qId, activePlan.companies);
-                                                                }}
-                                                                className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer transition-all ${isCompleted ? s.cbg : 'border-2 border-white/20 group-hover:border-white/40'}`}
-                                                            >
-                                                                {isCompleted && <span className={`material-symbols-outlined text-sm font-bold ${s.cico}`}>check</span>}
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="col-span-7 flex flex-col gap-2 overflow-hidden">
-                                                            <div className="flex items-center gap-3">
-                                                                <span className="text-sm font-medium text-[#737373]">#{qId || String(idx + 1).padStart(2, '0')}</span>
-                                                                <h3 className={`text-base font-semibold transition-colors leading-snug ${isCompleted ? 'text-[#737373] line-through' : 'text-white group-hover:text-[#facc15]'}`}>
-                                                                    {target.title}
-                                                                </h3>
-                                                            </div>
-                                                            {!hideTags && (
-                                                                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                                                                    {target.question?.topic?.slice(0, 3).map(tag => (
-                                                                        <span key={tag} className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-[#737373] whitespace-nowrap uppercase tracking-tighter">
-                                                                            {tag}
-                                                                        </span>
-                                                                    ))}
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        <div className="col-span-2 flex justify-center mt-3 md:mt-0">
-                                                            <span className={`px-3 py-1 text-[11px] font-black uppercase rounded border ${s.bg} ${s.cls}`}>{diff}</span>
-                                                        </div>
-
-                                                        <div className="col-span-2 text-right mt-3 md:mt-0">
-                                                            <div className="text-[10px] uppercase text-[#737373] font-bold mb-0.5 md:hidden">Acceptance</div>
-                                                            <span className="text-sm font-semibold text-[#737373]">{acceptanceRate}</span>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                    </div>
-                                </div>
-
-                                {/* Delete Action */}
-                                <div className="pt-12 border-t border-white/10 flex justify-center mt-8">
-                                    <button
-                                        onClick={handleDeletePlan}
-                                        className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-[0.2em] text-[#737373] hover:text-rose-500 transition-colors"
-                                    >
-                                        <span className="material-symbols-outlined text-sm">delete</span>
-                                        <span>Delete Plan</span>
-                                    </button>
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </main>
             </div>

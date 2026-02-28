@@ -77,16 +77,28 @@ function App() {
                 <InterviewWorkspace />
               } />
 
+              <Route path="/interview/result" element={
+                <ProtectedRoute>
+                  <InterviewResult />
+                </ProtectedRoute>
+              } />
               <Route path="/interview/feedback" element={
                 <ProtectedRoute>
                   <InterviewFeedback />
                 </ProtectedRoute>
               } />
-
-              <Route path="/interview/result" element={
+              <Route path="/interview/:id/result" element={
                 <ProtectedRoute>
                   <InterviewResult />
                 </ProtectedRoute>
+              } />
+              <Route path="/interview/:id/feedback" element={
+                <ProtectedRoute>
+                  <InterviewFeedback />
+                </ProtectedRoute>
+              } />
+              <Route path="/interview/:id" element={
+                <InterviewWorkspace />
               } />
 
               {/* 404 - Not Found */}

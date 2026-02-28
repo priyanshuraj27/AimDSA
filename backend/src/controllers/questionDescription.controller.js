@@ -13,12 +13,13 @@ export const getQuestionDescription = async (req, res) => {
         // Parse count, default to 2 if not provided or invalid
         const questionCount = count ? parseInt(count, 10) : 2;
 
-        const result = await fetchQuestionDescription({ 
-            questionId, 
-            difficulty, 
+        const result = await fetchQuestionDescription({
+            questionId,
+            difficulty,
             targetCompany,
             interviewMode: interviewMode === 'true',
-            count: questionCount
+            count: questionCount,
+            userId: req.user?._id?.toString?.()
         });
 
         return res.status(200).json(

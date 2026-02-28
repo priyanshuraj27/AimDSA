@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { useInterview } from '../context/InterviewContext';
 import ExitConfirmationModal from './ExitConfirmationModal';
 import api from '../services/api';
@@ -8,6 +8,7 @@ const InterviewWorkspace = () => {
   const { interviewSession, endInterview } = useInterview();
   const navigate = useNavigate();
   const location = useLocation();
+  const { id: interviewIdFromUrl } = useParams();
   const company = location.state?.company || 'All';
   const difficulty = location.state?.difficulty || 'mixed';
   const sessionLeetCodeUsername = location.state?.leetcodeUsername || null; // Get username from navigation
@@ -106,30 +107,55 @@ const InterviewWorkspace = () => {
 
     const outcome = score === 10 ? "OFFERED" : "REJECTED";
 
+    const questionsForResult = questions.map(q => ({
+      title: q.title,
+      difficulty: q.difficulty,
+      url: q.url,
+      questionId: q.questionId,
+      topic: Array.isArray(q.topic) ? [...q.topic] : [],
+      solved: !!completedQuestions[q._id]
+    }));
+    const payload = {
+      company: company || 'All',
+      questionsSolved: solvedCount,
+      totalQuestions: totalCount,
+      score,
+      outcome,
+      timeElapsed: timer,
+      questions: questionsForResult
+    };
+
+    let interviewId = interviewIdFromUrl || null;
     try {
-      // Save to backend history
-      await api.addInterview({
-        company: company || 'All',
-        questionsSolved: solvedCount,
-        totalQuestions: totalCount,
-        score,
-        outcome
-      });
+      if (interviewIdFromUrl) {
+        await api.updateInterview(interviewIdFromUrl, payload);
+      } else {
+        const response = await api.addInterview(payload);
+        interviewId = response?.data?._id || null;
+      }
     } catch (error) {
       console.error('Failed to save interview history:', error);
     }
 
     endInterview();
-    // Navigate to new results page with data
-    navigate('/interview/result', { 
-      state: { 
-        score, 
-        outcome, 
-        questionsSolved: solvedCount, 
-        totalQuestions: totalCount,
-        company: company || 'All'
-      } 
-    });
+    const resultState = {
+      ...payload,
+      questions: questions.map(q => ({
+        _id: q._id,
+        title: q.title,
+        difficulty: q.difficulty,
+        url: q.url,
+        questionId: q.questionId,
+        topic: Array.isArray(q.topic) ? [...q.topic] : [],
+        solved: !!completedQuestions[q._id]
+      })),
+      interviewId
+    };
+    if (interviewId) {
+      navigate(`/interview/${interviewId}/result`, { state: resultState });
+    } else {
+      navigate('/interview/result', { state: resultState });
+    }
   };
 
   const showToast = (message, type) => {

@@ -10,13 +10,21 @@ const formatCompanyName = (slug) => {
     .join(' ');
   };
 
-const QuestionList = () => {
+const QuestionList = ({
+  planTitle,
+  planQuestions,
+  backHref,
+  backLabel,
+  planCompletedQuestions,
+  onPlanToggleStatus
+}) => {
   const { companyName } = useParams();
   const navigate = useNavigate();
-  const company = companyName; // Use the param as the company slug
+  const isPlanMode = Boolean(planTitle && Array.isArray(planQuestions));
+  const company = isPlanMode ? null : companyName;
 
   const [questions, setQuestions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isPlanMode);
   const [selectedDifficulty, setSelectedDifficulty] = useState('all');
   const [selectedTopic, setSelectedTopic] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -28,18 +36,28 @@ const QuestionList = () => {
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
 
+  const displayTitle = isPlanMode ? planTitle : (company ? formatCompanyName(company) : '');
+  const effectiveQuestions = isPlanMode ? planQuestions : questions;
+  const effectiveCompleted = isPlanMode ? (planCompletedQuestions || new Set()) : completedQuestions;
+  const effectiveToggle = isPlanMode ? (onPlanToggleStatus || (() => {})) : toggleQuestionStatus;
+
   useEffect(() => {
-    document.title = `${formatCompanyName(company)} - PrepFlow`;
-  }, [company]);
+    document.title = displayTitle ? `${displayTitle} - PrepFlow` : 'PrepFlow';
+  }, [displayTitle]);
 
   // Reset to page 1 whenever any filter changes
   useEffect(() => { setPage(1); }, [selectedDifficulty, selectedTopic, searchTerm, hideSolved]);
 
   useEffect(() => {
+    if (isPlanMode) {
+      setLoading(false);
+      return;
+    }
     fetchData();
-  }, [company]);
+  }, [company, isPlanMode]);
 
   const fetchData = async () => {
+    if (!company) return;
     setLoading(true);
     try {
       const [questionsRes, statusRes] = await Promise.all([
@@ -57,10 +75,8 @@ const QuestionList = () => {
     }
   };
 
-  // Removed local difficultyStats calculation useMemo
-
-
   const toggleQuestionStatus = async (questionId) => {
+    if (!company) return;
     try {
       await api.toggleQuestionStatus(questionId, company);
       setCompletedQuestions(prev => {
@@ -76,7 +92,7 @@ const QuestionList = () => {
 
   const selectRandomQuestion = () => {
     const incompleteQuestions = filteredQuestions.filter(
-      q => !completedQuestions.has(q.questionId)
+      q => !effectiveCompleted.has(q.questionId)
     );
     if (incompleteQuestions.length === 0) {
       alert('No incomplete questions found.');
@@ -87,11 +103,11 @@ const QuestionList = () => {
   };
 
   // Derive unique topics
-  const allTopics = [...new Set(questions.flatMap(q => q.topic || []))].sort();
+  const allTopics = [...new Set(effectiveQuestions.flatMap(q => q.topic || []))].sort();
 
   // Apply all filters client-side
-  const filteredQuestions = questions
-    .filter(q => !hideSolved || !completedQuestions.has(q.questionId))
+  const filteredQuestions = effectiveQuestions
+    .filter(q => !hideSolved || !effectiveCompleted.has(q.questionId))
     .filter(q => selectedDifficulty === 'all' || q.difficulty === selectedDifficulty)
     .filter(q => selectedTopic === 'all' || (q.topic || []).includes(selectedTopic))
     .filter(q => q.title.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -112,17 +128,17 @@ const QuestionList = () => {
       <div className="max-w-7xl mx-auto px-4 py-8 lg:px-8">
         {/* Navigation */}
         <button 
-          onClick={() => navigate('/')}
+          onClick={() => navigate(isPlanMode ? backHref : '/')}
           className="inline-flex items-center text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[#FBBF24] transition-colors mb-8"
         >
           <span className="material-icons-outlined text-base mr-1">arrow_back</span>
-          Back to Companies
+          {isPlanMode ? (backLabel || 'Back to Plans') : 'Back to Companies'}
         </button>
 
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <h1 className="text-5xl font-bold mb-3 tracking-tight">{formatCompanyName(company)}</h1>
+            <h1 className="text-5xl font-bold mb-3 tracking-tight">{displayTitle}</h1>
             <p className="text-slate-500 dark:text-slate-400 text-lg">Curated interview questions & frequency analysis</p>
           </div>
           <div className="flex items-center gap-8 md:gap-12">
@@ -246,7 +262,7 @@ const QuestionList = () => {
              <div className="text-center py-20 text-slate-500">No questions found matching criteria.</div>
           ) : (
             pagedQuestions.map((q) => {
-                const isCompleted = completedQuestions.has(q.questionId);
+                const isCompleted = effectiveCompleted.has(q.questionId);
                 let diffClass = '';
                 let bgClass = '';
                 let checkboxBg = '';
@@ -277,7 +293,7 @@ const QuestionList = () => {
                     {/* Status Column */}
                     <div className="hidden md:flex col-span-1 items-center">
                        <div 
-                         onClick={(e) => { e.stopPropagation(); toggleQuestionStatus(q.questionId); }}
+                         onClick={(e) => { e.stopPropagation(); effectiveToggle(q.questionId); }}
                          className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer transition-all ${
                            isCompleted 
                              ? checkboxBg 

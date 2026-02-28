@@ -82,6 +82,24 @@ const Profile = () => {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
+  // Skill score (0–100): blend of interview performance and plan/sheet progress
+  const skillScore = (() => {
+    const interviewScores = (interviewHistory || []).map(i => i.score ?? 0).filter(n => typeof n === 'number');
+    const avgInterview = interviewScores.length > 0
+      ? (interviewScores.reduce((a, b) => a + b, 0) / interviewScores.length) * 10
+      : null;
+    const progressValues = (activePlans || []).map(p => p.progress ?? 0).filter(n => typeof n === 'number');
+    const avgProgress = progressValues.length > 0
+      ? progressValues.reduce((a, b) => a + b, 0) / progressValues.length
+      : null;
+    if (avgInterview != null && avgProgress != null) {
+      return Math.round(0.5 * avgInterview + 0.5 * avgProgress);
+    }
+    if (avgInterview != null) return Math.round(avgInterview);
+    if (avgProgress != null) return Math.round(avgProgress);
+    return 0;
+  })();
+
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0a0a0a] text-slate-900 dark:text-slate-100 transition-colors duration-200 font-sans">
       <AppHeader />
@@ -106,7 +124,7 @@ const Profile = () => {
                 </h1>
                 <p className="text-slate-500 dark:text-slate-400 text-[10px] mb-6 uppercase tracking-[0.2em]">Interview Prep</p>
                 <div className="w-full p-3 bg-slate-50 dark:bg-[#0a0a0a]/50 rounded-lg border border-slate-100 dark:border-[#1f1f1f]">
-                  <span className="block text-xl font-bold text-white">—</span>
+                  <span className="block text-xl font-bold text-white">{skillScore}</span>
                   <span className="text-[9px] uppercase font-semibold text-slate-500 tracking-wider">Skill Score</span>
                 </div>
               </div>
@@ -116,12 +134,6 @@ const Profile = () => {
             <div className="bg-white dark:bg-[#121212] p-6 border border-slate-200 dark:border-[#1f1f1f] rounded-xl">
               <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-4">Quick Access</h3>
               <nav className="space-y-2">
-                <Link to="/start-interview" className="flex items-center justify-between p-2.5 rounded hover:bg-white/[0.03] transition-colors border border-transparent hover:border-[#1f1f1f] group">
-                  <div className="flex items-center space-x-3">
-                    <span className="material-symbols-outlined text-slate-400 group-hover:text-white text-xl">event_available</span>
-                    <span className="text-xs font-medium uppercase tracking-wider">Interview Status</span>
-                  </div>
-                </Link>
                 <Link to="/forgot-password" className="flex items-center justify-between p-2.5 rounded hover:bg-white/[0.03] transition-colors border border-transparent hover:border-[#1f1f1f] group">
                   <div className="flex items-center space-x-3">
                     <span className="material-symbols-outlined text-slate-400 group-hover:text-white text-xl">lock_reset</span>
@@ -130,8 +142,8 @@ const Profile = () => {
                 </Link>
                 <Link to="/help" className="flex items-center justify-between p-2.5 rounded hover:bg-white/[0.03] transition-colors border border-transparent hover:border-[#1f1f1f] group">
                   <div className="flex items-center space-x-3">
-                    <span className="material-symbols-outlined text-slate-400 group-hover:text-white text-xl">settings</span>
-                    <span className="text-xs font-medium uppercase tracking-wider">General Settings</span>
+                    <span className="material-symbols-outlined text-slate-400 group-hover:text-white text-xl">help</span>
+                    <span className="text-xs font-medium uppercase tracking-wider">Help Center</span>
                   </div>
                 </Link>
                 <button
@@ -147,26 +159,6 @@ const Profile = () => {
               </nav>
             </div>
 
-            {/* Interview Pipeline */}
-            <div className="bg-white dark:bg-[#121212] p-6 border border-slate-200 dark:border-[#1f1f1f] rounded-xl">
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-4">Interview Pipeline</h3>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Upcoming</span>
-                  </div>
-                  <span className="text-xs font-bold">0</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Completed</span>
-                  </div>
-                  <span className="text-xs font-bold">0</span>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Main content */}
