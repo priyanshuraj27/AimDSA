@@ -6,11 +6,10 @@ import { ApiError } from "../utils/ApiError.js";
 /**
  * Service to fetch a question description or session.
  */
-export const fetchQuestionDescription = async ({ questionId, difficulty, targetCompany, interviewMode = false, count = 2 }) => {
+export const fetchQuestionDescription = async ({ questionId, difficulty, targetCompany, interviewMode = false, count = 2, userId }) => {
     try {
-        
         if (interviewMode) {
-             const sessionQuestions = await pickInterviewSession({ difficulty, targetCompany, count });
+            const sessionQuestions = await pickInterviewSession({ difficulty, targetCompany, count, userId });
              
              // Fetch full details for the picked questions
              const fullQuestions = await Promise.all(

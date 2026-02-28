@@ -4,7 +4,14 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { Plan } from "../models/plan.models.js";
 import { Target } from "../models/target.models.js";
 import { Question } from "../models/question.models.js";
+import { QuestionStatus } from "../models/questionStatus.models.js";
+import { parseFrequencyWeight, getTimePeriodWeight, getCompanyEntry } from "../utils/questionWeightUtils.js";
 import mongoose from "mongoose";
+
+const MAX_QUESTIONS_PER_TOPIC_PER_COMPANY = 2;
+const TARGET_EASY_RATIO = 0.25;
+const TARGET_MEDIUM_RATIO = 0.5;
+const TARGET_HARD_RATIO = 0.25;
 
 // ==================== PLAN OPERATIONS ====================
 
@@ -38,18 +45,24 @@ const createPlan = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Start date cannot be after end date");
     }
 
+    const completedQuestionIds = new Set(
+        (await QuestionStatus.find({ user: userId, isCompleted: true }).select("questionId").lean()).map(s => s.questionId)
+    );
+
     const selectedQuestions = [];
 
-    // Algorithm to select questions for each company
     for (const companyName of companies) {
-        // 1. Fetch questions for this company
-        const companyQuestions = await Question.find({
+        let companyQuestions = await Question.find({
             "companies.name": companyName.toLowerCase().trim()
         }).lean();
 
         if (companyQuestions.length === 0) continue;
 
-        // 2. Algorithm: Calculate tag frequencies for weighting
+        const withoutCompleted = companyQuestions.filter(q => !completedQuestionIds.has(q.questionId));
+        if (withoutCompleted.length >= questionsPerCompany) {
+            companyQuestions = withoutCompleted;
+        }
+
         const tagFreq = {};
         companyQuestions.forEach(q => {
             q.topic?.forEach(tag => {
@@ -57,32 +70,65 @@ const createPlan = asyncHandler(async (req, res) => {
             });
         });
 
-        // 3. Weight questions based on most asked tags
+        const topicCount = {};
+        const difficultyCount = { Easy: 0, Medium: 0, Hard: 0 };
+
         const weightedPool = companyQuestions.map(q => {
             let weight = 1;
             q.topic?.forEach(tag => {
                 weight += (tagFreq[tag] || 0);
             });
+            const entry = getCompanyEntry(q, companyName);
+            if (entry) {
+                weight *= parseFrequencyWeight(entry.frequency);
+                weight *= getTimePeriodWeight(entry.timePeriod);
+            }
             return { question: q, weight };
         });
 
-        // 4. Select questions using weighted randomness
         const companySelection = [];
-        const poolCopy = [...weightedPool];
+        const poolCopy = weightedPool.map(x => ({ ...x }));
         const countToSelect = Math.min(questionsPerCompany, poolCopy.length);
 
         for (let i = 0; i < countToSelect; i++) {
-            const totalWeight = poolCopy.reduce((sum, item) => sum + item.weight, 0);
-            let randomVal = Math.random() * totalWeight;
-
+            const total = poolCopy.reduce((sum, item) => {
+                const primaryTopic = item.question.topic?.[0];
+                if (primaryTopic && (topicCount[primaryTopic] || 0) >= MAX_QUESTIONS_PER_TOPIC_PER_COMPANY) return sum;
+                return sum + item.weight;
+            }, 0);
+            if (total <= 0) break;
+            let r = Math.random() * total;
+            let chosenIdx = -1;
             for (let j = 0; j < poolCopy.length; j++) {
-                randomVal -= poolCopy[j].weight;
-                if (randomVal <= 0) {
-                    companySelection.push(poolCopy[j].question);
-                    poolCopy.splice(j, 1); // Remove selected to avoid duplicates
+                const primaryTopic = poolCopy[j].question.topic?.[0];
+                if (primaryTopic && (topicCount[primaryTopic] || 0) >= MAX_QUESTIONS_PER_TOPIC_PER_COMPANY) continue;
+                r -= poolCopy[j].weight;
+                if (r <= 0) {
+                    chosenIdx = j;
                     break;
                 }
             }
+            if (chosenIdx < 0) chosenIdx = poolCopy.findIndex(item => {
+                const t = item.question.topic?.[0];
+                return !t || (topicCount[t] || 0) < MAX_QUESTIONS_PER_TOPIC_PER_COMPANY;
+            });
+            if (chosenIdx < 0) break;
+            const chosen = poolCopy[chosenIdx];
+            const q = chosen.question;
+            chosen.question.topic?.forEach(t => {
+                topicCount[t] = (topicCount[t] || 0) + 1;
+            });
+            difficultyCount[q.difficulty] = (difficultyCount[q.difficulty] || 0) + 1;
+            companySelection.push(q);
+            poolCopy.splice(chosenIdx, 1);
+
+            const selectedSoFar = companySelection.length;
+            poolCopy.forEach(item => {
+                const d = item.question.difficulty;
+                const ratio = selectedSoFar > 0 ? (difficultyCount[d] || 0) / selectedSoFar : 0;
+                const target = d === "Easy" ? TARGET_EASY_RATIO : d === "Medium" ? TARGET_MEDIUM_RATIO : TARGET_HARD_RATIO;
+                if (ratio < target) item.weight *= 1.3;
+            });
         }
         selectedQuestions.push(...companySelection);
     }
@@ -138,36 +184,38 @@ const getAllPlans = asyncHandler(async (req, res) => {
         .sort({ createdAt: -1 })
         .lean();
 
-    // Get target counts for each plan
     const planIds = plans.map(p => p._id);
     const targetCounts = await Target.aggregate([
         { $match: { plan: { $in: planIds } } },
-        {
-            $group: {
-                _id: "$plan",
-                totalTargets: { $sum: 1 },
-                completedTargets: {
-                    $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] }
-                }
-            }
-        }
+        { $group: { _id: "$plan", totalTargets: { $sum: 1 } } }
     ]);
+    const totalByPlan = {};
+    targetCounts.forEach(tc => { totalByPlan[tc._id.toString()] = tc.totalTargets; });
 
-    // Map target counts to plans
-    const countMap = {};
-    targetCounts.forEach(tc => {
-        countMap[tc._id.toString()] = {
-            totalTargets: tc.totalTargets,
-            completedTargets: tc.completedTargets
-        };
+    // Completed = count of plan targets whose question user has marked complete (QuestionStatus)
+    const targetsWithQuestions = await Target.find({ plan: { $in: planIds } })
+        .select("plan question")
+        .populate("question", "questionId")
+        .lean();
+    const planQuestionIds = {};
+    targetsWithQuestions.forEach(t => {
+        const pid = t.plan.toString();
+        if (!planQuestionIds[pid]) planQuestionIds[pid] = [];
+        if (t.question?.questionId) planQuestionIds[pid].push(t.question.questionId);
+    });
+    const completedQuestionIds = new Set(
+        (await QuestionStatus.find({ user: userId, isCompleted: true }).select("questionId").lean()).map(s => s.questionId)
+    );
+    const completedByPlan = {};
+    Object.keys(planQuestionIds).forEach(pid => {
+        completedByPlan[pid] = planQuestionIds[pid].filter(qId => completedQuestionIds.has(qId)).length;
     });
 
     const plansWithCounts = plans.map(plan => ({
         ...plan,
-        totalTargets: countMap[plan._id.toString()]?.totalTargets || 0,
-        completedTargets: countMap[plan._id.toString()]?.completedTargets || 0
+        totalTargets: totalByPlan[plan._id.toString()] || 0,
+        completedTargets: completedByPlan[plan._id.toString()] || 0
     }))
-        // Filter out plans with no targets (corrupted/orphaned plans)
         .filter(plan => plan.totalTargets > 0);
 
     return res.status(200).json(

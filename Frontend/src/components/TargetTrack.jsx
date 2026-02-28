@@ -4,13 +4,14 @@ import { useData } from '../context/DataContext';
 import api from '../services/api';
 import Loading from './Loading';
 import AppHeader from './AppHeader';
+import QuestionList from './QuestionList';
 
 const TargetTrack = () => {
     const navigate = useNavigate();
     const { planName } = useParams();
     const { companies: allCompanySlugs, getCompanies, loading: dataLoading } = useData();
 
-    // UI States: 'options', 'create', 'view'
+    // UI States: 'options', 'create', 'view', 'recommended'
     const [view, setView] = useState('options');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -34,9 +35,39 @@ const TargetTrack = () => {
 
     const POPULAR_COMPANIES = ['google', 'amazon', 'facebook', 'microsoft', 'apple', 'netflix', 'uber', 'airbnb'];
 
+    const RECOMMENDED_PLANS = [
+        { title: 'Google Interview Prep', company: 'google', companyLabel: 'Google', questionCount: 25 },
+        { title: 'Amazon Interview Prep', company: 'amazon', companyLabel: 'Amazon', questionCount: 25 },
+        { title: 'Microsoft Interview Prep', company: 'microsoft', companyLabel: 'Microsoft', questionCount: 25 },
+        { title: 'Apple Interview Prep', company: 'apple', companyLabel: 'Apple', questionCount: 25 },
+        { title: 'Meta Interview Prep', company: 'facebook', companyLabel: 'Meta', questionCount: 25 },
+    ];
+
+    const [addingPlanCompany, setAddingPlanCompany] = useState(null);
+
+    const addRecommendedPlan = async (plan) => {
+        setAddingPlanCompany(plan.company);
+        setError(null);
+        try {
+            const res = await api.createPlan({
+                title: plan.title,
+                companies: [plan.company],
+                totalQuestions: plan.questionCount,
+            });
+            const created = res.data?.plan;
+            if (created?.slug) {
+                await fetchPlans();
+                navigate(`/plan/${created.slug}`);
+            }
+        } catch (err) {
+            setError(err.message || 'Failed to add plan');
+        } finally {
+            setAddingPlanCompany(null);
+        }
+    };
+
     useEffect(() => {
         getCompanies();
-        fetchPlans();
         fetchSheets();
     }, [getCompanies]);
 
@@ -52,10 +83,11 @@ const TargetTrack = () => {
                 handleViewPlan(planName);
             }
         } else {
-            if (view !== 'create') {
+            if (view !== 'create' && view !== 'recommended') {
                 setView('options');
             }
             setActivePlan(null);
+            fetchPlans(); // Refresh plan list and progress when returning to target-track
         }
     }, [planName]);
 
@@ -74,10 +106,16 @@ const TargetTrack = () => {
 
     const fetchSheets = async () => {
         try {
-            const res = await api.getAllSheets();
+            const res = await api.getUserSheetsProgress();
             setSheets(res.data || []);
         } catch (err) {
             console.error("Failed to fetch sheets:", err);
+            try {
+                const fallback = await api.getAllSheets();
+                setSheets((fallback.data || []).map(s => ({ ...s, progress: 0, completedQuestions: 0, totalQuestions: s.questionCount || 0 })));
+            } catch (e) {
+                setSheets([]);
+            }
         }
     };
 
@@ -175,6 +213,108 @@ const TargetTrack = () => {
 
     if ((dataLoading && view === 'options') || (loading && !activePlan)) return <Loading fullScreen message="Loading TargetTrack..." />;
 
+    // Plan view: render exactly like QuestionList page (same layout, no changes)
+    if (view === 'view' && activePlan) {
+        const targets = activePlan.targets || [];
+        const planQuestions = targets.map((t) => {
+            const q = t.question;
+            let acceptanceRate = 'N/A';
+            if (q?.companies?.length) {
+                const matched = activePlan.companies?.length
+                    ? q.companies.find((c) => activePlan.companies.includes(c.name))
+                    : q.companies[0];
+                acceptanceRate = matched?.acceptanceRate ?? 'N/A';
+            }
+            return {
+                questionId: q?.questionId || q?._id?.toString(),
+                title: t.title || q?.title || 'Unknown',
+                difficulty: q?.difficulty || 'Medium',
+                url: q?.url || '#',
+                topic: Array.isArray(q?.topic) ? q.topic : [],
+                acceptanceRate
+            };
+        });
+        return (
+            <QuestionList
+                planTitle={activePlan.title}
+                planQuestions={planQuestions}
+                backHref="/target-track"
+                backLabel="Back to Plans"
+                planCompletedQuestions={completedQuestions}
+                onPlanToggleStatus={(questionId) => toggleQuestionStatus(questionId, activePlan.companies)}
+            />
+        );
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // RECOMMENDED PLANS VIEW — separate page; clicking a plan adds it to My Plans
+    // ─────────────────────────────────────────────────────────────────────────
+    if (view === 'recommended') {
+        const recIconColors = [
+            { bg: 'bg-blue-500/10', text: 'text-blue-400' },
+            { bg: 'bg-orange-500/10', text: 'text-orange-400' },
+            { bg: 'bg-teal-500/10', text: 'text-teal-400' },
+            { bg: 'bg-slate-500/10', text: 'text-slate-400' },
+            { bg: 'bg-indigo-500/10', text: 'text-indigo-400' },
+        ];
+        return (
+            <div className="min-h-screen bg-[#050505] text-white flex flex-col font-sans">
+                <AppHeader />
+                <div className="flex-1 flex flex-col items-center py-12 px-4 sm:px-8">
+                    <div className="w-full max-w-6xl flex flex-col gap-8">
+                        {error && (
+                            <div className="bg-red-500/10 border border-red-500/20 text-red-500 px-6 py-4 rounded-xl text-sm font-semibold flex items-center justify-between">
+                                <div className="flex items-center"><span className="material-symbols-outlined mr-3 text-xl">error</span>{error}</div>
+                                <button onClick={() => setError(null)} className="material-symbols-outlined text-red-500 hover:text-white">close</button>
+                            </div>
+                        )}
+                        <button
+                            onClick={() => setView('options')}
+                            className="inline-flex items-center text-sm font-medium text-[#737373] hover:text-white transition-colors mb-2 group"
+                        >
+                            <span className="material-symbols-outlined text-base mr-1 group-hover:-translate-x-1 transition-transform">arrow_back</span>
+                            Back to Plans
+                        </button>
+                        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white">Recommended Plans</h1>
+                        <p className="text-[#737373] text-lg">Add a company interview prep plan to your list. One click adds it to My Plans.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                            {RECOMMENDED_PLANS.map((plan, idx) => {
+                                const color = recIconColors[idx % recIconColors.length];
+                                const isAdding = addingPlanCompany === plan.company;
+                                return (
+                                    <div
+                                        key={plan.company}
+                                        onClick={() => !isAdding && addRecommendedPlan(plan)}
+                                        className="group rounded-xl border border-white/10 bg-[#111111] hover:border-[#facc15]/40 transition-all p-5 flex flex-col gap-3 cursor-pointer"
+                                    >
+                                        <div className={`${color.bg} ${color.text} w-10 h-10 rounded-lg flex items-center justify-center`}>
+                                            <span className="material-symbols-outlined text-xl">business_center</span>
+                                        </div>
+                                        <h3 className="text-base font-bold text-white group-hover:text-[#facc15] transition-colors">{plan.companyLabel} Interview Prep</h3>
+                                        <p className="text-sm text-[#6b7280]">{plan.questionCount} questions</p>
+                                        <div className="flex items-center gap-2 text-[#facc15] text-xs font-semibold mt-auto pt-2">
+                                            {isAdding ? (
+                                                <>
+                                                    <div className="w-3.5 h-3.5 border-2 border-[#facc15]/30 border-t-[#facc15] rounded-full animate-spin" />
+                                                    <span>Adding...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span>Add to My Plans</span>
+                                                    <span className="material-symbols-outlined text-sm group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // OPTIONS VIEW — standalone layout, pixel-perfect match to the mockup
     // ─────────────────────────────────────────────────────────────────────────
@@ -238,9 +378,9 @@ const TargetTrack = () => {
                                     </div>
                                 </div>
 
-                                {/* Recommended Tracks */}
+                                {/* Recommended Tracks — go to recommended plans page */}
                                 <div
-                                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                                    onClick={() => setView('recommended')}
                                     className="group relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-6 flex flex-col justify-between h-[220px] transition-all duration-300 hover:border-white/20 cursor-pointer"
                                 >
                                     <div className="absolute bottom-0 left-0 w-40 h-40 bg-white/3 rounded-full blur-3xl -ml-8 -mb-8 pointer-events-none" />
@@ -271,7 +411,9 @@ const TargetTrack = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {plans.slice(0, 2).map((p, idx) => {
                                     const color = iconColors[idx % iconColors.length];
-                                    const isFirst = idx === 0;
+                                    const total = p.totalTargets || 0;
+                                    const completed = p.completedTargets || 0;
+                                    const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0;
                                     return (
                                         <div
                                             key={p._id}
@@ -282,9 +424,6 @@ const TargetTrack = () => {
                                                 <div className={`${color.bg} ${color.text} p-2 rounded-lg`}>
                                                     <span className="material-symbols-outlined text-xl">{color.icon}</span>
                                                 </div>
-                                                <span className={`px-2 py-1 rounded text-xs font-semibold border ${isFirst ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'}`}>
-                                                    {isFirst ? 'Active' : 'Paused'}
-                                                </span>
                                             </div>
                                             <div>
                                                 <h3 className="text-base font-bold text-white mb-1 group-hover:text-[#facc15] transition-colors">{p.title}</h3>
@@ -293,10 +432,10 @@ const TargetTrack = () => {
                                             <div>
                                                 <div className="flex justify-between text-xs text-[#6b7280] mb-2">
                                                     <span>Progress</span>
-                                                    <span className="text-white">{isFirst ? '0%' : '0%'}</span>
+                                                    <span className="text-white">{progressPct}%</span>
                                                 </div>
                                                 <div className="w-full bg-white/10 rounded-full h-1 overflow-hidden">
-                                                    <div className="bg-[#facc15] h-1 rounded-full" style={{ width: '0%' }} />
+                                                    <div className="bg-[#facc15] h-1 rounded-full transition-all duration-300" style={{ width: `${progressPct}%` }} />
                                                 </div>
                                             </div>
                                         </div>
@@ -354,9 +493,17 @@ const TargetTrack = () => {
                                                 </div>
                                                 <h3 className="text-base font-bold text-white leading-snug group-hover:text-[#facc15] transition-colors">{sheet.name}</h3>
                                                 <p className="text-sm text-[#6b7280] mt-1 line-clamp-2 leading-relaxed">{sheet.description}</p>
-                                                <div className="mt-auto pt-4 flex items-center text-xs text-[#6b7280] gap-1">
-                                                    <span className="material-symbols-outlined text-sm">checklist</span>
-                                                    <span>{(sheet.questionCount || 0).toLocaleString()} questions</span>
+                                                <div className="mt-auto pt-4 space-y-2">
+                                                    <div className="flex justify-between text-xs text-[#6b7280]">
+                                                        <span className="flex items-center gap-1">
+                                                            <span className="material-symbols-outlined text-sm">checklist</span>
+                                                            <span>{(sheet.questionCount || sheet.totalQuestions || 0).toLocaleString()} questions</span>
+                                                        </span>
+                                                        <span className="text-white font-semibold">{sheet.progress ?? 0}%</span>
+                                                    </div>
+                                                    <div className="w-full bg-white/10 rounded-full h-1 overflow-hidden">
+                                                        <div className="bg-[#facc15] h-1 rounded-full transition-all duration-300" style={{ width: `${sheet.progress ?? 0}%` }} />
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -556,134 +703,6 @@ const TargetTrack = () => {
                             </div>
                         )}
 
-                        {/* ── VIEW PLAN ── */}
-                        {view === 'view' && activePlan && (
-                            <div className="animate-fade-in bg-[#141414]/40 backdrop-blur-xl border border-white/5 rounded-[2.5rem] p-8 lg:p-10">
-                                {/* Controls */}
-                                <div className="flex flex-col xl:flex-row xl:items-center gap-4 mb-8">
-                                    <div className="relative flex-grow max-w-md">
-                                        <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500">search</span>
-                                        <input
-                                            className="w-full pl-12 pr-4 py-3 bg-black/40 border border-[#1f1f1f] focus:border-[#facc15] rounded-2xl text-white placeholder:text-neutral-600 outline-none transition-all"
-                                            placeholder="Search in plan..."
-                                            type="text"
-                                            value={searchTerm}
-                                            onChange={(e) => setSearchTerm(e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="flex items-center gap-6">
-                                        <div className="flex items-center gap-3">
-                                            <span className="text-sm font-medium text-[#737373]">Hide Solved</span>
-                                            <label className="relative inline-flex items-center cursor-pointer">
-                                                <input type="checkbox" className="sr-only peer" checked={hideSolved} onChange={() => setHideSolved(!hideSolved)} />
-                                                <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#facc15] border border-white/10" />
-                                            </label>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <span className="text-sm font-medium text-[#737373]">Hide Tags</span>
-                                            <label className="relative inline-flex items-center cursor-pointer">
-                                                <input type="checkbox" className="sr-only peer" checked={hideTags} onChange={() => setHideTags(!hideTags)} />
-                                                <div className="relative w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#facc15] border border-white/10" />
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Questions List */}
-                                <div className="space-y-1">
-                                    <div className="hidden md:grid grid-cols-12 px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[#737373] border-b border-white/10">
-                                        <div className="col-span-1">Status</div>
-                                        <div className="col-span-7">Question</div>
-                                        <div className="col-span-2 text-center">Difficulty</div>
-                                        <div className="col-span-2 text-right">Acceptance</div>
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        {activePlan.targets
-                                            ?.filter(t => t.title?.toLowerCase().includes(searchTerm.toLowerCase()))
-                                            .filter(t => !hideSolved || (t.question?.questionId && !completedQuestions.has(t.question.questionId)))
-                                            .map((target, idx) => {
-                                                const diff = target.question?.difficulty || 'Medium';
-                                                const qId = target.question?.questionId;
-                                                const isCompleted = qId ? completedQuestions.has(qId) : false;
-
-                                                let acceptanceRate = 'N/A';
-                                                if (target.question?.companies) {
-                                                    const matchedCompany = target.question.companies.find(c => activePlan.companies.includes(c.name));
-                                                    acceptanceRate = matchedCompany
-                                                        ? matchedCompany.acceptanceRate
-                                                        : (target.question.companies[0]?.acceptanceRate || 'N/A');
-                                                }
-
-                                                const diffStyles = {
-                                                    Easy:   { cls: 'text-teal-400 border-teal-500/20',   bg: 'bg-teal-500/10',   cbg: 'bg-teal-500/10',   cico: 'text-teal-500' },
-                                                    Medium: { cls: 'text-yellow-500 border-yellow-500/20', bg: 'bg-yellow-500/10', cbg: 'bg-yellow-500/10', cico: 'text-yellow-500' },
-                                                    Hard:   { cls: 'text-rose-400 border-rose-500/20',   bg: 'bg-rose-500/10',   cbg: 'bg-rose-500/10',   cico: 'text-rose-500' },
-                                                };
-                                                const s = diffStyles[diff] || diffStyles.Medium;
-
-                                                return (
-                                                    <div
-                                                        key={target._id}
-                                                        className="grid grid-cols-1 md:grid-cols-12 items-center px-4 py-4 rounded-2xl hover:bg-white/5 transition-colors group cursor-pointer border border-transparent hover:border-white/5"
-                                                        onClick={() => target.question?.url && window.open(target.question.url, '_blank')}
-                                                    >
-                                                        <div className="hidden md:flex col-span-1 items-center">
-                                                            <div
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    if (qId) toggleQuestionStatus(qId, activePlan.companies);
-                                                                }}
-                                                                className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer transition-all ${isCompleted ? s.cbg : 'border-2 border-white/20 group-hover:border-white/40'}`}
-                                                            >
-                                                                {isCompleted && <span className={`material-symbols-outlined text-sm font-bold ${s.cico}`}>check</span>}
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="col-span-7 flex flex-col gap-2 overflow-hidden">
-                                                            <div className="flex items-center gap-3">
-                                                                <span className="text-sm font-medium text-[#737373]">#{qId || String(idx + 1).padStart(2, '0')}</span>
-                                                                <h3 className={`text-base font-semibold transition-colors leading-snug ${isCompleted ? 'text-[#737373] line-through' : 'text-white group-hover:text-[#facc15]'}`}>
-                                                                    {target.title}
-                                                                </h3>
-                                                            </div>
-                                                            {!hideTags && (
-                                                                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                                                                    {target.question?.topic?.slice(0, 3).map(tag => (
-                                                                        <span key={tag} className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-[#737373] whitespace-nowrap uppercase tracking-tighter">
-                                                                            {tag}
-                                                                        </span>
-                                                                    ))}
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        <div className="col-span-2 flex justify-center mt-3 md:mt-0">
-                                                            <span className={`px-3 py-1 text-[11px] font-black uppercase rounded border ${s.bg} ${s.cls}`}>{diff}</span>
-                                                        </div>
-
-                                                        <div className="col-span-2 text-right mt-3 md:mt-0">
-                                                            <div className="text-[10px] uppercase text-[#737373] font-bold mb-0.5 md:hidden">Acceptance</div>
-                                                            <span className="text-sm font-semibold text-[#737373]">{acceptanceRate}</span>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                    </div>
-                                </div>
-
-                                {/* Delete Action */}
-                                <div className="pt-12 border-t border-white/10 flex justify-center mt-8">
-                                    <button
-                                        onClick={handleDeletePlan}
-                                        className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-[0.2em] text-[#737373] hover:text-rose-500 transition-colors"
-                                    >
-                                        <span className="material-symbols-outlined text-sm">delete</span>
-                                        <span>Delete Plan</span>
-                                    </button>
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </main>
             </div>

@@ -126,6 +126,12 @@ class ApiService {
         return response;
     }
 
+    async updateLeetcodeUsername(leetcodeUsername) {
+        return await this.request('/users/leetcode-username', {
+            method: 'PATCH',
+            body: JSON.stringify({ leetcodeUsername }),
+        });
+    }
 
     // Question APIs
     async getAllCompanies() {
@@ -304,6 +310,17 @@ class ApiService {
 
     async getInterviews() {
         return await this.request('/interviews');
+    }
+
+    async getInterview(id) {
+        return await this.request(`/interviews/${id}`);
+    }
+
+    async updateInterview(id, data) {
+        return await this.request(`/interviews/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(data)
+        });
     }
 }
 

@@ -58,16 +58,14 @@ const getSheetById = asyncHandler(async (req, res) => {
     }));
 });
 
-// GET /sheets/user-progress - return all sheets with user's specific progress
+// GET /sheets/user-progress - return all sheets with user's progress (0-100%)
 const getSheetsProgress = asyncHandler(async (req, res) => {
     const userId = req.user._id;
 
-    // Fetch all completed questions for this user
     const statuses = await QuestionStatus.find({
         user: userId,
         isCompleted: true
     }).lean();
-
     const completedIds = new Set(statuses.map(s => s.questionId));
 
     const getSlug = (url) => {
@@ -80,24 +78,24 @@ const getSheetsProgress = asyncHandler(async (req, res) => {
         let completedInSheet = 0;
         sheet.questions.forEach(q => {
             const slug = getSlug(q.url);
-            if (slug && completedIds.has(slug)) {
-                completedInSheet++;
-            } else if (!slug && completedIds.has(q.title)) {
-                completedInSheet++;
-            }
+            if (slug && completedIds.has(slug)) completedInSheet++;
+            else if (!slug && completedIds.has(q.title)) completedInSheet++;
         });
-
+        const total = sheet.questions.length;
         return {
             id: sheet.id,
             name: sheet.name,
             description: sheet.description,
+            icon: sheet.icon,
+            category: sheet.category,
             color: sheet.color,
             difficulty: sheet.difficulty,
-            totalQuestions: sheet.questions.length,
+            questionCount: total,
+            totalQuestions: total,
             completedQuestions: completedInSheet,
-            progress: sheet.questions.length > 0 ? Math.round((completedInSheet / sheet.questions.length) * 100) : 0
+            progress: total > 0 ? Math.round((completedInSheet / total) * 100) : 0
         };
-    }).filter(sheet => sheet.completedQuestions > 0); // Only return sheets with some progress
+    });
 
     return res.status(200).json(new ApiResponse(200, "User sheets progress fetched successfully", sheetsWithProgress));
 });

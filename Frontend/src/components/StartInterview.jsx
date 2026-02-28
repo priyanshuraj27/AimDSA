@@ -126,16 +126,33 @@ const StartInterview = () => {
     proceedToInterview(username);
   };
 
-  const proceedToInterview = (leetcodeUsername = sessionLeetCodeUsername) => {
+  const proceedToInterview = async (leetcodeUsername = sessionLeetCodeUsername) => {
     startInterview(selectedCompany, difficulty);
-    navigate('/interview', { 
-      state: { 
-        company: selectedCompany, 
-        difficulty: difficulty,
-        leetcodeUsername: leetcodeUsername, // Use parameter, not state
-        sessionId: Date.now() // Force fresh question fetch
-      } 
-    });
+    const state = {
+      company: selectedCompany,
+      difficulty: difficulty,
+      leetcodeUsername: leetcodeUsername,
+      sessionId: Date.now()
+    };
+    try {
+      const response = await api.addInterview({
+        company: selectedCompany || 'All',
+        totalQuestions: 2,
+        questionsSolved: 0,
+        score: 0,
+        outcome: 'REJECTED',
+        timeElapsed: 0,
+        questions: []
+      });
+      const interviewId = response?.data?._id;
+      if (interviewId) {
+        navigate(`/interview/${interviewId}`, { state: { ...state, interviewId } });
+        return;
+      }
+    } catch (err) {
+      console.error('Failed to create interview session:', err);
+    }
+    navigate('/interview', { state });
   };
 
   return (
@@ -295,6 +312,7 @@ const StartInterview = () => {
                                 {isRoleDropdownOpen && (
                                     <div className="absolute z-30 top-full left-0 right-0 mt-2 bg-[#111] border border-[#1f1f1f] rounded-xl overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
                                         {[
+                                            'SDE Intern',
                                             'Software Development Engineer II',
                                             'SDE I (Junior)',
                                             'Senior Software Engineer',

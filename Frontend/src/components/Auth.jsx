@@ -1,34 +1,30 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
-import { useSignIn, useSignUp } from '@clerk/clerk-react';
+import { useSignIn } from '@clerk/clerk-react';
 import Loading from './Loading';
 
 const Auth = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { signIn, isLoaded: isSignInLoaded } = useSignIn();
-  const { signUp, isLoaded: isSignUpLoaded } = useSignUp();
   const isLogin = location.pathname === '/login';
 
   const handleSocialLogin = async (strategy) => {
-    const isLoaded = isLogin ? isSignInLoaded : isSignUpLoaded;
-    const authObj = isLogin ? signIn : signUp;
-    
-    if (!isLoaded) return;
-    
+    if (!isSignInLoaded) return;
+
     try {
-      setLoading(true); // Show loading state
-      setError(''); // Clear any previous errors
-      
-      // Use production domain with www to match Clerk's OAuth callback
-      const redirectUrl = window.location.hostname === 'localhost' 
-        ? `${window.location.origin}/`
-        : 'https://www.aimdsa.me/';
-      
-      await authObj.authenticateWithRedirect({
+      setLoading(true);
+      setError('');
+
+      const baseUrl = window.location.hostname === 'localhost'
+        ? window.location.origin
+        : 'https://www.aimdsa.me';
+
+      await signIn.authenticateWithRedirect({
         strategy,
-        redirectUrl,
+        redirectUrl: `${baseUrl}/sso-callback`,
+        redirectUrlComplete: `${baseUrl}/`,
       });
     } catch (err) {
       console.error("Clerk OAuth Error:", err);

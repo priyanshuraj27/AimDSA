@@ -19,7 +19,7 @@ const Privacy = () => {
             <span className="w-1 h-1 rounded-full bg-white/40 animate-pulse"></span>
             <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-slate-500">Legal</span>
           </div>
-          <h1 className="text-5xl font-light text-white mb-4 italic">Privacy <span className="font-semibold not-italic text-white">Policy</span></h1>
+          <h1 className="text-5xl font-light text-white mb-4">Privacy <span className="font-semibold text-white">Policy</span></h1>
           <p className="text-slate-500 text-sm uppercase tracking-[0.3em]">Last updated: January 27, 2026</p>
         </header>
 
@@ -171,7 +171,7 @@ const Privacy = () => {
               <p className="text-sm text-slate-500">Professional assistance for data matters.</p>
             </div>
             <a href="mailto:support@aimdsa.me" className="w-full md:w-auto px-12 py-5 bg-white text-black text-[11px] font-black uppercase tracking-[0.3em] hover:bg-slate-200 transition-all text-center">
-              support@aimdsa.me
+              contact@aimdsa.me
             </a>
           </div>
         </div>
