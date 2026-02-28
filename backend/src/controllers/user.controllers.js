@@ -26,6 +26,48 @@ const generateAccessAndRefreshTokens = async(userId) =>{
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+// Server-side pending registration store. Never put OTP or password in JWT (JWT payload is base64-decoded by anyone).
+// For multi-instance deploy, use Redis/DB. Key = email -> { fullName, username, password, otp, expiresAt }
+const pendingRegistrations = new Map();
+const PENDING_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
+
+const setPendingRegistration = (email, data) => {
+  const key = email.toLowerCase().trim();
+  pendingRegistrations.set(key, {
+    fullName: data.fullName,
+    username: data.username,
+    password: data.password,
+    otp: data.otp,
+    expiresAt: Date.now() + PENDING_EXPIRY_MS,
+  });
+};
+
+const getPendingRegistration = (email) => {
+  const key = email.toLowerCase().trim();
+  const entry = pendingRegistrations.get(key);
+  if (!entry || Date.now() > entry.expiresAt) {
+    if (entry) pendingRegistrations.delete(key);
+    return null;
+  }
+  return entry;
+};
+
+const getAndConsumePendingRegistration = (email) => {
+  const entry = getPendingRegistration(email);
+  if (!entry) return null;
+  pendingRegistrations.delete(email.toLowerCase().trim());
+  return entry;
+};
+
+const updatePendingOtp = (email, otp) => {
+  const key = email.toLowerCase().trim();
+  const entry = pendingRegistrations.get(key);
+  if (!entry) return false;
+  entry.otp = otp;
+  entry.expiresAt = Date.now() + PENDING_EXPIRY_MS;
+  return true;
+};
+
 const getEmailTemplate = (otp) => {
     return `
         <!DOCTYPE html>
@@ -92,10 +134,15 @@ const registerUser = asyncHandler(async (req, res) => {
         throw new ApiError(409, "User with email or username already exists");
     }
 
-    // Generate a random 6-digit OTP
+    // Store all sensitive data server-side only. JWT payload is not encrypted - anyone can decode it.
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    setPendingRegistration(email, {
+        fullName,
+        username: username.toLowerCase().trim(),
+        password,
+        otp,
+    });
 
-    // Send Email
     try {
         await resend.emails.send({
             from: "AIMDSA <onboarding@aimdsa.me>",
@@ -104,18 +151,9 @@ const registerUser = asyncHandler(async (req, res) => {
             html: getEmailTemplate(otp),
         });
 
-        // Create activation token containing user data and OTP
-        // Note: Password should ideally be hashed if exposed, but JWT is signed so it's tamper-proof.
-        // For extra security in prod, use a temporary DB store. For this user requirement, JWT is fine.
-        
+        // Minimal JWT: only email + purpose. No OTP, no password, no PII.
         const activationToken = jwt.sign(
-            { 
-               fullName, 
-               email, 
-               username: username.toLowerCase(), 
-               password, 
-               otp 
-            },
+            { email: email.toLowerCase().trim(), purpose: "activation" },
             process.env.ACCESS_TOKEN_SECRET,
             { expiresIn: '10m' }
         );
@@ -334,7 +372,7 @@ const sendVerificationEmail = asyncHandler(async (req, res) => {
     }
 });
 
-// This endpoint completes the registration process
+// Completes registration. JWT only has email; OTP and user data come from server-side store.
 const verifyEmailAndCreateUser = asyncHandler(async (req, res) => {
     const { otp, activationToken } = req.body;
 
@@ -349,22 +387,25 @@ const verifyEmailAndCreateUser = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Invalid or expired activation token");
     }
 
-    const { fullName, email, username, password, otp: tokenOtp } = decoded;
-
-    if (otp !== tokenOtp) {
-        throw new ApiError(400, "Invalid verification code");
+    if (decoded.purpose !== "activation" || !decoded.email) {
+        throw new ApiError(400, "Invalid activation token");
     }
 
-    // Check if user already exists (double check)
-    const existingUser = await User.findOne({ 
-        $or: [{ email }, { username }] 
-    });
+    const email = decoded.email;
+    const pending = getAndConsumePendingRegistration(email);
+    if (!pending || otp !== pending.otp) {
+        throw new ApiError(400, "Invalid or expired verification code");
+    }
 
+    const { fullName, username, password } = pending;
+
+    const existingUser = await User.findOne({
+        $or: [{ email }, { username }]
+    });
     if (existingUser) {
         throw new ApiError(409, "User already exists");
     }
 
-    // Create user
     const user = await User.create({
         fullName,
         email,
@@ -397,8 +438,7 @@ const verifyEmailAndCreateUser = asyncHandler(async (req, res) => {
     );
 });
 
-// Resend Activation OTP (Stateless)
-// Decodes the existing (valid) token, generates a new OTP, sends email, returns new token.
+// Resend OTP. JWT only has email; pending data stays in server store; we only update OTP.
 const resendActivationCode = asyncHandler(async (req, res) => {
     const { activationToken } = req.body;
 
@@ -410,14 +450,21 @@ const resendActivationCode = asyncHandler(async (req, res) => {
     try {
         decoded = jwt.verify(activationToken, process.env.ACCESS_TOKEN_SECRET);
     } catch (error) {
-         // If token matches but is expired, the user needs to register again for security
         throw new ApiError(400, "Session expired. Please sign up again.");
     }
 
-    const { fullName, email, username, password } = decoded;
+    if (decoded.purpose !== "activation" || !decoded.email) {
+        throw new ApiError(400, "Invalid activation token");
+    }
 
-    // Generate NEW OTP
+    const email = decoded.email;
+    const pending = getPendingRegistration(email);
+    if (!pending) {
+        throw new ApiError(400, "Session expired. Please sign up again.");
+    }
+
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    updatePendingOtp(email, otp);
 
     try {
         await resend.emails.send({
@@ -427,15 +474,8 @@ const resendActivationCode = asyncHandler(async (req, res) => {
             html: getEmailTemplate(otp),
         });
 
-        // Create NEW activation token
         const newActivationToken = jwt.sign(
-            { 
-               fullName, 
-               email, 
-               username, 
-               password, 
-               otp 
-            },
+            { email, purpose: "activation" },
             process.env.ACCESS_TOKEN_SECRET,
             { expiresIn: '10m' }
         );
