@@ -5,8 +5,6 @@ import {ApiResponse} from "../utils/ApiResponse.js"
 import jwt from "jsonwebtoken"
 import mongoose from "mongoose";
 import { Resend } from "resend";
-import { sendWelcomeEmail } from "../services/email.service.js";
-
 const generateAccessAndRefreshTokens = async(userId) =>{
     try {
         const user = await User.findById(userId)
@@ -414,8 +412,6 @@ const verifyEmailAndCreateUser = asyncHandler(async (req, res) => {
         isVerified: true
     });
 
-    sendWelcomeEmail(email, fullName).catch((err) => console.error("Welcome email failed:", err?.message));
-
     // Generate tokens for auto-login
     const {accessToken, refreshToken} = await generateAccessAndRefreshTokens(user._id);
     const createdUser = await User.findById(user._id).select("-password -refreshToken");
@@ -522,7 +518,6 @@ const clerkLogin = asyncHandler(async (req, res) => {
             password: randomPassword,
             isVerified: true // Clerk already verified the email
         });
-        sendWelcomeEmail(user.email, user.fullName).catch((err) => console.error("Welcome email failed:", err?.message));
     }
 
     // Generate tokens

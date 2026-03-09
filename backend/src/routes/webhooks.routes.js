@@ -1,7 +1,6 @@
 import express from "express";
 import { Webhook } from "svix";
 import { User } from "../models/user.models.js";
-import { sendWelcomeEmail } from "../services/email.service.js";
 
 const router = express.Router();
 
@@ -37,10 +36,6 @@ router.post("/clerk", async (req, res) => {
       password: "clerk_dummy",              // Clerk users can login with this
       isVerified: true,
     });
-
-    if (userEmail) {
-      sendWelcomeEmail(userEmail, fullName).catch((err) => console.error("Welcome email failed:", err?.message));
-    }
   }
 
   // Always respond 200 to Clerk
