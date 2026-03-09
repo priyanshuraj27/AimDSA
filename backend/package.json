@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon -r dotenv/config --experimental-json-modules src/index.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "update-topics": "node updateQuestionTopics.js"
   },
   "author": "Priyanshu Raj",
   "license": "ISC",
